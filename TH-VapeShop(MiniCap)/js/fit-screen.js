@@ -3,6 +3,7 @@
   var DESIGN_WIDTH = 2048;
   var DESIGN_HEIGHT = 1244;
   var MIN_WIDTH = 761;
+  var usesViewportHeight = /\/pages\/(?:sales-management-(?:new-order|completed-orders|order-details)|settings-(?:edit-staff|user-manager-add-user))\.html$/i.test(window.location.pathname);
 
   function fitScreen() {
     var html = document.documentElement;
@@ -23,8 +24,9 @@
       scale = html.clientWidth / DESIGN_WIDTH;
       html.style.zoom = scale;
     }
-    html.style.setProperty("--screen-height", DESIGN_HEIGHT + "px");
-    body.style.minHeight = DESIGN_HEIGHT + "px";
+    var screenHeight = usesViewportHeight ? window.innerHeight / scale : DESIGN_HEIGHT;
+    html.style.setProperty("--screen-height", screenHeight + "px");
+    body.style.minHeight = screenHeight + "px";
   }
 
   fitScreen();

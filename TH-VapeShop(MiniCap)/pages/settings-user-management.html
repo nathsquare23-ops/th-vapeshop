@@ -222,7 +222,7 @@
                 </div>
 
                 <div class="pagination">
-                    <span>Showing 11 users</span>
+                    <span id="usersCount">Showing 11 users</span>
                     <div>
                         <button disabled>Previous</button>
                         <button class="current-page">1</button>
@@ -233,32 +233,6 @@
             </section>
         </section>
     </main>
-</div>
-
-<!-- Add / Edit Staff Modal -->
-<div class="modal-overlay" id="staffModal">
-    <div class="modal">
-        <div class="modal-header">
-            <h2 id="modalTitle">Add Staff</h2>
-            <button type="button" id="closeModal" class="close-modal">×</button>
-        </div>
-
-        <form id="staffForm">
-            <label for="staffName">Full Name</label>
-            <input type="text" id="staffName" required>
-
-            <label for="staffEmail">Email</label>
-            <input type="email" id="staffEmail" required>
-
-            <label for="staffUsername">Username</label>
-            <input type="text" id="staffUsername" required>
-
-            <div class="modal-actions">
-                <button type="button" id="cancelModal" class="cancel-button">Cancel</button>
-                <button type="submit" class="save-button">Save</button>
-            </div>
-        </form>
-    </div>
 </div>
 
 <script src="../js/settings-user-management.js"></script>

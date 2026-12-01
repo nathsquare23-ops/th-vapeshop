@@ -243,28 +243,6 @@ body.app-view .app-content .main-content > .page-content {
     overflow-x: hidden;
 }
 
-.breadcrumb {
-    height: 69px;
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding-left: 14px;
-    color: white;
-    font-size: 20px;
-    font-weight: 600;
-}
-
-.breadcrumb span:first-child,
-.breadcrumb span:last-child {
-    color: var(--primary-color);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-.breadcrumb-arrow {
-    color: white;
-}
-
 /* FILTER SECTION */
 
 .filter-section {
@@ -656,10 +634,6 @@ body.app-view .app-content .main-content > .page-content {
     .page-content {
         padding-left: 10px;
         padding-right: 10px;
-    }
-
-    .breadcrumb {
-        font-size: 15px;
     }
 
     .filter-section {

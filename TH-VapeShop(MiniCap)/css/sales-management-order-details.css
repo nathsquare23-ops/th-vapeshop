@@ -1,0 +1,336 @@
+@media (min-width: 761px) {
+    html body.app-view {
+        height: var(--screen-height, 100vh) !important;
+        height: var(--screen-height, 100dvh) !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    html body.app-view > .app-content {
+        height: var(--screen-height, 100vh) !important;
+        height: var(--screen-height, 100dvh) !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    html body.app-view > .app-content > main.order-details-main {
+        height: 100% !important;
+        min-height: 0 !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+    }
+}
+
+.order-details-main {
+    min-height: 0 !important;
+    padding: 24px 34px 32px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    color: #171717;
+    font-family: Poppins, Inter, Arial, sans-serif;
+}
+
+.order-back-button {
+    display: flex;
+    width: 139px;
+    height: 45px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d0d3d9;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #48505e;
+    font-family: Inter, Arial, sans-serif;
+    font-size: 18px;
+}
+
+.order-details-content {
+    margin-top: 20px;
+}
+
+.order-details-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 520px;
+    align-items: start;
+    gap: 20px;
+}
+
+.order-items-column {
+    min-width: 0;
+}
+
+.order-page-heading {
+    margin: 0 0 18px;
+}
+
+.order-page-heading h1 {
+    font-size: 34px;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.order-page-heading p {
+    margin-top: 5px;
+    color: rgba(0, 0, 0, 0.5);
+    font-size: 19px;
+}
+
+.purchased-items-card,
+.order-information-card {
+    border-radius: 20px;
+    background: #ffffff;
+}
+
+.purchased-items-card {
+    min-height: 730px;
+    padding: 18px 30px;
+}
+
+.product-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.product-item {
+    display: grid;
+    min-height: 215px;
+    grid-template-columns: 165px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 0;
+    border-bottom: 2px solid #d0d3d9;
+}
+
+.product-item:last-child {
+    border-bottom: 0;
+}
+
+.product-image {
+    width: 165px;
+    height: 165px;
+    border-radius: 16px;
+    object-fit: cover;
+}
+
+.product-information {
+    min-width: 0;
+}
+
+.product-information h2,
+.product-price h2 {
+    font-size: clamp(18px, 1.5vw, 25px);
+    font-weight: 400;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.product-information p,
+.product-price p {
+    margin-top: 5px;
+    color: rgba(0, 0, 0, 0.5);
+    font-size: 18px;
+}
+
+.product-price {
+    min-width: 145px;
+    text-align: left;
+}
+
+.product-price h2 {
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.order-information-card {
+    position: sticky;
+    top: 0;
+    min-width: 0;
+    min-height: 620px;
+    padding: 45px 35px;
+}
+
+.order-information-card > h2 {
+    margin-bottom: 30px;
+    color: #05004e;
+    font-size: 28px;
+    font-weight: 500;
+}
+
+.information-list {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+.information-row {
+    display: grid;
+    grid-template-columns: minmax(150px, 0.85fr) minmax(0, 1fr);
+    gap: 10px;
+    align-items: baseline;
+}
+
+.information-label,
+.information-value {
+    font-size: 18px;
+}
+
+.information-label {
+    color: #171717;
+}
+
+.information-value {
+    color: rgba(0, 0, 0, 0.5);
+    overflow-wrap: anywhere;
+}
+
+.total-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 2px solid #d0d3d9;
+}
+
+.total-label,
+.total-amount {
+    color: rgba(0, 0, 0, 0.5);
+    font-size: 27px;
+}
+
+.total-amount {
+    white-space: nowrap;
+}
+
+.order-not-found {
+    margin-top: 32px;
+    padding: 40px;
+    border-radius: 20px;
+    background: #ffffff;
+}
+
+.order-not-found h1 {
+    margin-bottom: 10px;
+    font-size: 30px;
+}
+
+.order-not-found p {
+    margin-bottom: 18px;
+    color: #687386;
+}
+
+.order-not-found a {
+    color: #145ff5;
+    font-weight: 600;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 760px) {
+    html body.app-view {
+        height: 100vh !important;
+        height: 100dvh !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    html body.app-view > .app-content {
+        height: 100vh !important;
+        height: 100dvh !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    html body.app-view > .app-content > main.order-details-main {
+        height: 100% !important;
+        min-height: 0 !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+    }
+
+    .order-details-main {
+        padding: 18px 14px 24px;
+    }
+
+    .order-details-content {
+        margin-top: 18px;
+    }
+
+    .order-details-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .order-page-heading h1 {
+        font-size: 28px;
+    }
+
+    .order-page-heading p {
+        font-size: 16px;
+    }
+
+    .purchased-items-card {
+        min-height: 0;
+        padding: 12px 18px;
+    }
+
+    .product-item {
+        min-height: 150px;
+        grid-template-columns: 100px minmax(0, 1fr);
+        gap: 12px;
+        padding: 16px 0;
+    }
+
+    .product-image {
+        width: 100px;
+        height: 100px;
+    }
+
+    .product-price {
+        min-width: 0;
+        grid-column: 2;
+    }
+
+    .product-information h2,
+    .product-price h2 {
+        font-size: 18px;
+    }
+
+    .product-information p,
+    .product-price p {
+        font-size: 15px;
+    }
+
+    .order-information-card {
+        position: static;
+        min-height: 0;
+        padding: 28px 22px;
+    }
+
+    .order-information-card > h2 {
+        margin-bottom: 22px;
+        font-size: 24px;
+    }
+
+    .information-list {
+        gap: 18px;
+    }
+
+    .information-row {
+        grid-template-columns: minmax(125px, 0.85fr) minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .information-label,
+    .information-value {
+        font-size: 15px;
+    }
+
+    .total-label,
+    .total-amount {
+        font-size: 22px;
+    }
+}

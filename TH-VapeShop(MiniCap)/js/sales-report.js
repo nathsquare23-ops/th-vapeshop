@@ -74,7 +74,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const viewAllOrders = document.getElementById("view-all-orders");
 
     viewAllOrders.addEventListener("click", function () {
-        window.location.href = "../pages/sales-management-view-all-orders.html";
+        window.location.href = "../pages/sales-management-completed-orders.html";
     });
 
 
