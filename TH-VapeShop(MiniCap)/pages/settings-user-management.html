@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="../css/settings-user-management.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Roboto:wght@400;500&family=Rajdhani:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css">
+<script src="../js/store.js"></script>
 <script src="../js/fit-screen.js" defer></script>
 <script src="../js/app.js" defer></script>
 </head>
@@ -44,191 +45,28 @@
                                 <th class="checkbox-column">
                                     <input type="checkbox" id="selectAll">
                                 </th>
-                                <th>Full Name <span class="sort-icon">↕</span></th>
-                                <th>Email <span class="sort-icon">↕</span></th>
-                                <th>Username <span class="sort-icon">↕</span></th>
-                                <th>Account Added <span class="sort-icon">↕</span></th>
+                                <th>Full Name</th>
+                                <th>Email</th>
+                                <th>Username</th>
+                                <th>Account Added</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
 
-                        <tbody id="userTableBody">
-                            <tr>
-                                <td><input type="checkbox" class="row-checkbox"></td>
-                                <td class="name-cell">
-                                    <img src="../assets/vape-pod-iv-max.png" alt="">
-                                    John Smith
-                                </td>
-                                <td>johnsmith@gmail.com</td>
-                                <td>jonny77</td>
-                                <td>March 12, 2023</td>
-                                <td class="actions-cell">
-                                    <button class="edit-button" title="Edit">✎</button>
-                                    <button class="delete-button" title="Delete">♜</button>
-                                </td>
-                            </tr>
-
-                            <tr>
-                                <td><input type="checkbox" class="row-checkbox"></td>
-                                <td class="name-cell">
-                                    <img src="../assets/vape-pod-iv-max.png" alt="">
-                                    Olivia Bennett
-                                </td>
-                                <td>oliviabennett@gmail.com</td>
-                                <td>olly659</td>
-                                <td>June 27, 2022</td>
-                                <td class="actions-cell">
-                                    <button class="edit-button" title="Edit">✎</button>
-                                    <button class="delete-button" title="Delete">♜</button>
-                                </td>
-                            </tr>
-
-                            <tr>
-                                <td><input type="checkbox" class="row-checkbox"></td>
-                                <td class="name-cell">
-                                    <img src="../assets/vape-pod-iv-max.png" alt="">
-                                    Daniel Warren
-                                </td>
-                                <td>dwarren3@gmail.com</td>
-                                <td>dwarren3</td>
-                                <td>January 8, 2024</td>
-                                <td class="actions-cell">
-                                    <button class="edit-button" title="Edit">✎</button>
-                                    <button class="delete-button" title="Delete">♜</button>
-                                </td>
-                            </tr>
-
-                            <tr>
-                                <td><input type="checkbox" class="row-checkbox"></td>
-                                <td class="name-cell">
-                                    <img src="../assets/vape-pod-iv-max.png" alt="">
-                                    Chloe Hayes
-                                </td>
-                                <td>chloehhye@gmail.com</td>
-                                <td>chloehh</td>
-                                <td>October 5, 2021</td>
-                                <td class="actions-cell">
-                                    <button class="edit-button" title="Edit">✎</button>
-                                    <button class="delete-button" title="Delete">♜</button>
-                                </td>
-                            </tr>
-
-                            <tr>
-                                <td><input type="checkbox" class="row-checkbox"></td>
-                                <td class="name-cell">
-                                    <img src="../assets/vape-pod-iv-max.png" alt="">
-                                    Marcus Reed
-                                </td>
-                                <td>reeds777@gmail.com</td>
-                                <td>reeds7</td>
-                                <td>February 19, 2023</td>
-                                <td class="actions-cell">
-                                    <button class="edit-button" title="Edit">✎</button>
-                                    <button class="delete-button" title="Delete">♜</button>
-                                </td>
-                            </tr>
-
-                            <tr>
-                                <td><input type="checkbox" class="row-checkbox"></td>
-                                <td class="name-cell">
-                                    <img src="../assets/vape-pod-iv-max.png" alt="">
-                                    Isabelle Clark
-                                </td>
-                                <td>belleclark@gmail.com</td>
-                                <td>bellecl</td>
-                                <td>August 30, 2022</td>
-                                <td class="actions-cell">
-                                    <button class="edit-button" title="Edit">✎</button>
-                                    <button class="delete-button" title="Delete">♜</button>
-                                </td>
-                            </tr>
-
-                            <tr>
-                                <td><input type="checkbox" class="row-checkbox"></td>
-                                <td class="name-cell">
-                                    <img src="../assets/vape-pod-iv-max.png" alt="">
-                                    Lucas Mitchell
-                                </td>
-                                <td>lucamich@gmail.com</td>
-                                <td>lucamich</td>
-                                <td>April 23, 2024</td>
-                                <td class="actions-cell">
-                                    <button class="edit-button" title="Edit">✎</button>
-                                    <button class="delete-button" title="Delete">♜</button>
-                                </td>
-                            </tr>
-
-                            <tr>
-                                <td><input type="checkbox" class="row-checkbox"></td>
-                                <td class="name-cell">
-                                    <img src="../assets/vape-pod-iv-max.png" alt="">
-                                    Mark Wilburg
-                                </td>
-                                <td>markwill32@gmail.com</td>
-                                <td>markwill32</td>
-                                <td>November 14, 2020</td>
-                                <td class="actions-cell">
-                                    <button class="edit-button" title="Edit">✎</button>
-                                    <button class="delete-button" title="Delete">♜</button>
-                                </td>
-                            </tr>
-
-                            <tr>
-                                <td><input type="checkbox" class="row-checkbox"></td>
-                                <td class="name-cell">
-                                    <img src="../assets/vape-pod-iv-max.png" alt="">
-                                    Nicholas Agenn
-                                </td>
-                                <td>nicolass009@gmail.com</td>
-                                <td>nicolass009</td>
-                                <td>July 6, 2023</td>
-                                <td class="actions-cell">
-                                    <button class="edit-button" title="Edit">✎</button>
-                                    <button class="delete-button" title="Delete">♜</button>
-                                </td>
-                            </tr>
-
-                            <tr>
-                                <td><input type="checkbox" class="row-checkbox"></td>
-                                <td class="name-cell">
-                                    <img src="../assets/vape-pod-iv-max.png" alt="">
-                                    Mia Nadinn
-                                </td>
-                                <td>mianaddiin@gmail.com</td>
-                                <td>mianaddiin</td>
-                                <td>December 31, 2021</td>
-                                <td class="actions-cell">
-                                    <button class="edit-button" title="Edit">✎</button>
-                                    <button class="delete-button" title="Delete">♜</button>
-                                </td>
-                            </tr>
-
-                            <tr>
-                                <td><input type="checkbox" class="row-checkbox"></td>
-                                <td class="name-cell">
-                                    <img src="../assets/vape-pod-iv-max.png" alt="">
-                                    Noemi Villan
-                                </td>
-                                <td>noemivill99@gmail.com</td>
-                                <td>noemi</td>
-                                <td>August 10, 2024</td>
-                                <td class="actions-cell">
-                                    <button class="edit-button" title="Edit">✎</button>
-                                    <button class="delete-button" title="Delete">♜</button>
-                                </td>
-                            </tr>
-                        </tbody>
+                        <tbody id="userTableBody"></tbody>
                     </table>
+                    <p class="users-empty" id="usersEmpty" hidden>No staff accounts yet. Click Add Staff to create one.</p>
                 </div>
 
                 <div class="pagination">
-                    <span id="usersCount">Showing 11 users</span>
+                    <span id="usersCount">Showing —</span>
                     <div>
-                        <button disabled>Previous</button>
-                        <button class="current-page">1</button>
-                        <button>Next</button>
+                        <button id="previousPage" type="button" disabled>Previous</button>
+                        <button class="current-page" id="currentPage" type="button" disabled>1</button>
+                        <button id="nextPage" type="button" disabled>Next</button>
                     </div>
                 </div>
+                <p class="users-message" id="usersMessage" role="alert" aria-live="polite" hidden></p>
 
             </section>
         </section>

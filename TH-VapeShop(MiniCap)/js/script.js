@@ -2,8 +2,7 @@
 //  TH Vapeshop - script.js
 //  ONE file for ALL pages. It checks which page is open and only runs
 //  the code for that page.
-//  Add this line to every HTML page, just ABOVE the fit-screen.js line:
-//      <script src="script.js"></script>
+//  Load store.js before this file; page logic runs after the shared app shell.
 // =====================================================================
 (function () {
   "use strict";
@@ -25,31 +24,15 @@
   // which page is open? (e.g. "dashboard.html")
   var page = location.pathname.split("/").pop() || "index.html";
 
-  // save / load things in the browser (localStorage)
-  function load(key, fallback) {
-    try {
-      var value = localStorage.getItem(key);
-      return value ? JSON.parse(value) : fallback;
-    } catch (e) {
-      return fallback;
-    }
-  }
-
-  function save(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch (e) {}
-  }
-
   // "logged in" flag (forgotten when the tab is closed)
   function isLoggedIn() {
-    try { return sessionStorage.getItem("thv_loggedIn") === "1"; } catch (e) { return true; }
+    return window.Store && window.Store.isLoggedIn();
   }
 
   function setLoggedIn(on) {
     try {
-      if (on) sessionStorage.setItem("thv_loggedIn", "1");
-      else sessionStorage.removeItem("thv_loggedIn");
+      if (on && window.Store && window.Store.isLoggedIn()) return;
+      if (!on && window.Store) window.Store.logout();
     } catch (e) {}
   }
 
@@ -68,15 +51,19 @@
       .replace(/"/g, "&quot;");
   }
 
-  // "₱1,000" -> 1000
+  // Strip currency symbols and grouping separators before formatting.
   function parseNumber(text) {
     var n = parseFloat(String(text).replace(/[^0-9.]/g, ""));
     return isNaN(n) ? 0 : n;
   }
 
-  // 5000.6 -> "₱5,000.6"
+  // 5000.6 -> "₱5,000.60"
   function peso(n) {
-    return "₱" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+    var value = Number(n);
+    return "₱" + (Number.isFinite(value) ? value : 0).toLocaleString("en-PH", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
   }
 
   function todayText() {
@@ -181,11 +168,11 @@
       togglePopover(button, function (pop) {
         var html = "";
         fields.forEach(function (f) {
-          html += '<div style="font-size:16px;color:#555;margin-bottom:6px;">' + f.name + "</div>";
-          html += '<select data-field="' + f.name + '" style="width:100%;height:40px;margin-bottom:14px;' +
+          html += '<div style="font-size:16px;color:#555;margin-bottom:6px;">' + esc(f.name) + "</div>";
+          html += '<select data-field="' + esc(f.name) + '" style="width:100%;height:40px;margin-bottom:14px;' +
                   'border:1px solid #bbb;border-radius:6px;font-size:16px;padding:0 8px;background:#fff;">';
           f.options.forEach(function (o) {
-            html += "<option" + (state[f.name] === o ? " selected" : "") + ">" + o + "</option>";
+            html += '<option value="' + esc(o) + '"' + (state[f.name] === o ? " selected" : "") + ">" + esc(o) + "</option>";
           });
           html += "</select>";
         });
@@ -212,74 +199,48 @@
     return state;
   }
 
-  // Previous / Next buttons with "Page 1 of 10" text
-  function setupPagination(prev, next, label) {
-    if (!prev || !next || !label) return;
-    var current = 1;
-    var total = 10;
-    var told = false;
-
-    function draw() {
-      label.textContent = "Page " + current + " of " + total;
-      prev.style.opacity = current === 1 ? ".5" : "";
-      next.style.opacity = current === total ? ".5" : "";
-    }
-
-    function note() {
-      if (!told) {
-        told = true;
-        toast("Sample data: the same rows show on every page until a database is connected.");
-      }
-    }
-
-    prev.addEventListener("click", function () {
-      if (current > 1) { current--; draw(); note(); }
-    });
-    next.addEventListener("click", function () {
-      if (current < total) { current++; draw(); note(); }
-    });
-    draw();
-  }
-
   // ---------------------------------------------------------------
   // 3. ACTIVITY LOG DATA (shared by several pages)
   //    Every change you make is remembered here.
   // ---------------------------------------------------------------
-  function addActivity(product, full, short) {
-    var log = load("thv_activity", []);
-    // full  = sentence with the product name (activity log, inventory)
-    // short = sentence without the name (product history)
-    log.unshift({ product: product, full: full, short: short, time: Date.now() });
-    save("thv_activity", log.slice(0, 50));
-  }
-
   function getActivity() {
-    return load("thv_activity", []);
+    return window.Store.getActivity().map(function (entry) {
+      return {
+        type: entry.type,
+        productId: entry.productId,
+        product: entry.productName,
+        full: entry.text,
+        short: entry.shortText || entry.text,
+        time: new Date(entry.createdAt).getTime()
+      };
+    });
   }
 
   // ---------------------------------------------------------------
   // 4. SHARED PARTS (sidebar + top bar on every page except login)
   // ---------------------------------------------------------------
   function setupSharedParts() {
-    // Bell: shows low-stock notifications and hides the red dot
-    var bell = $(".bell");
-    if (bell) {
-      bell.addEventListener("click", function () {
-        var dot = $(".dot", bell);
-        if (dot) dot.style.display = "none";
+    document.addEventListener("click", function (event) {
+      var bell = event.target.closest ? event.target.closest(".bell") : null;
+      if (!bell) return;
+      var dot = $(".dot, .notification-dot", bell);
+      if (dot) dot.style.display = "none";
 
-        togglePopover(bell, function (pop) {
-          pop.innerHTML =
-            '<div style="font-weight:600;font-size:20px;margin-bottom:10px;">Notifications</div>' +
-            '<div style="padding:8px 0;border-top:1px solid #eee;font-size:16px;color:#e11d1d;">Vape Pod IV Max is out of stock</div>' +
-            '<div style="padding:8px 0;border-top:1px solid #eee;font-size:16px;">Vape Juice X (30ml) has 3 units left</div>' +
-            '<div style="padding:8px 0;border-top:1px solid #eee;font-size:16px;">Vape Juice III Y has 6 units left</div>' +
-            '<div style="padding:8px 0;border-top:1px solid #eee;font-size:16px;">Vape Box Mod V has 8 units left</div>' +
-            '<div style="padding:8px 0;border-top:1px solid #eee;font-size:16px;">Vape Pod II has 10 units left</div>' +
-            '<a href="../pages/inventory.html" style="display:block;margin-top:10px;font-size:16px;color:#1565d8;">Go to Inventory Hub &rarr;</a>';
-        }, 360);
-      });
-    }
+      togglePopover(bell, function (pop) {
+        var alerts = window.Store.getLowStock();
+        var alertItems = alerts.length ? alerts.map(function (product) {
+          var stock = Math.max(Number(product.stock) || 0, 0);
+          var status = stock === 0 ? "Out of stock" : stock + " units left";
+          return '<a href="../pages/product-overview.html?id=' + encodeURIComponent(product.id) +
+            '" style="display:block;padding:8px 0;border-top:1px solid #eee;font-size:16px;">' +
+            esc(product.name) + " — " + status + "</a>";
+        }).join("") : '<p style="padding:8px 0;border-top:1px solid #eee;font-size:16px;">No stock alerts</p>';
+        pop.innerHTML =
+          '<div style="font-weight:600;font-size:20px;margin-bottom:10px;">Notifications</div>' +
+          alertItems +
+          '<a href="../pages/inventory.html" style="display:block;margin-top:10px;font-size:16px;color:#1565d8;">Go to Inventory Hub &rarr;</a>';
+      }, 360);
+    });
 
     // Links that go nowhere yet + Sign Out
     document.addEventListener("click", function (e) {
@@ -313,7 +274,7 @@
     var forgot = $(".forgot");
 
     // fill the email back in if "Remember" was ticked before
-    var savedEmail = load("thv_email", "");
+    var savedEmail = window.Store ? window.Store.getRememberedEmail() : "";
     if (savedEmail) {
       email.value = savedEmail;
       remember.checked = true;
@@ -339,14 +300,14 @@
         email.focus();
         return;
       }
-      if (password.value.length < 8) {
-        error.textContent = "Password must be at least 8 characters.";
+      var user = window.Store.login(emailText, password.value);
+      if (!user) {
+        error.textContent = "Wrong email or password.";
         password.focus();
         return;
       }
 
-      // (school demo: any valid email + 8 character password works)
-      save("thv_email", remember.checked ? emailText : "");
+      window.Store.rememberEmail(remember.checked ? emailText : "");
       setLoggedIn(true);
       location.href = "pages/dashboard.html";
     });
@@ -365,20 +326,110 @@
   // 6. DASHBOARD (dashboard.html)
   // ---------------------------------------------------------------
   function dashboardPage() {
-    // put today's date in the card titles
-    $$(".card-title").forEach(function (title) {
-      if (/Today/.test(title.textContent)) {
-        title.textContent = title.textContent.replace(/\|.*$/, "| " + todayText());
-      }
+    var todaySales = window.Store.getSalesTotals("today");
+    var stockStats = window.Store.getInventoryStats();
+    var products = window.Store.getProducts();
+    var formatDashboardMoney = function (value) {
+      return "₱" + Number(value || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+    var recentOrders = window.Store.getOrders().slice().sort(function (left, right) {
+      return new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime();
+    }).slice(0, 3);
+    var alerts = window.Store.getLowStock().slice().sort(function (left, right) {
+      return Number(left.stock) - Number(right.stock);
     });
+    var sellers = window.Store.getBestSellers().filter(function (seller) {
+      return products.some(function (product) {
+        return String(product.id) === String(seller.productId);
+      });
+    }).slice(0, 6);
+    var salesTotal = $("#todaySalesTotal");
+    var orderCount = $("#todayOrderCount");
+    var soldCount = $("#todayProductSold");
+    var unitsAvailable = $("#stockUnitsAvailable");
+    var lowStockCount = $("#lowStockCount");
+    var outOfStockCount = $("#outOfStockCount");
 
-    // stock bars grow when the page opens
-    $$(".alert-bar .fill").forEach(function (fill) {
-      var width = fill.style.width;
-      fill.style.width = "0%";
-      fill.style.transition = "width .8s ease";
-      setTimeout(function () { fill.style.width = width; }, 80);
+    $$(".card-title").forEach(function (title) {
+      if (!/Today/.test(title.textContent)) return;
+      title.textContent = /\|/.test(title.textContent)
+        ? title.textContent.replace(/\|.*$/, "| " + todayText())
+        : title.textContent + " | " + todayText();
     });
+    if (salesTotal) salesTotal.textContent = formatDashboardMoney(todaySales.totalSales || 0);
+    if (orderCount) orderCount.textContent = String(todaySales.orderCount || 0);
+    if (soldCount) soldCount.textContent = String(todaySales.productSold || 0);
+    if (unitsAvailable) unitsAvailable.textContent = Number(stockStats.totalUnits || 0).toLocaleString("en-PH");
+    if (lowStockCount) lowStockCount.textContent = String(stockStats.lowStockCount || 0);
+    if (outOfStockCount) outOfStockCount.textContent = String(stockStats.outOfStockCount || 0);
+
+    var recentOrdersBody = $("#dashboardRecentOrders");
+    if (recentOrdersBody) {
+      recentOrdersBody.innerHTML = recentOrders.length ? recentOrders.map(function (order) {
+        var items = Array.isArray(order.items) ? order.items : [];
+        var itemNames = items.map(function (item) { return item.name; }).filter(Boolean).join(", ") || "—";
+        var quantity = items.reduce(function (sum, item) { return sum + (Number(item.quantity) || 0); }, 0);
+        var date = new Date(order.createdAt);
+        var dateText = isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
+        var status = String(order.status || "In-Process");
+        var badge = status === "Completed" ? "approved" : "pending";
+        var total = Number.isFinite(Number(order.total)) ? Number(order.total) : items.reduce(function (sum, item) {
+          return sum + (Number(item.quantity) || 0) * (Number(item.unitPrice) || 0);
+        }, 0);
+        return "<tr><td class=\"muted\">" + esc(order.id) + "</td><td>" + esc(itemNames) + "</td><td>" +
+          quantity + "</td><td class=\"muted\">" + esc(dateText) + "</td><td>" + formatDashboardMoney(total) +
+          "</td><td><span class=\"badge " + badge + "\">" + esc(status) + "</span></td></tr>";
+      }).join("") : '<tr><td colspan="6" class="muted">No orders yet. Create one from New Order.</td></tr>';
+    }
+    var recentSummary = $("#recentOrdersSummary");
+    if (recentSummary) recentSummary.textContent = recentOrders.length + " recent orders";
+
+    var alertsContainer = $("#dashboardAlerts");
+    if (alertsContainer) {
+      alertsContainer.innerHTML = alerts.length ? alerts.map(function (product) {
+        var threshold = Math.max(Number(product.lowStockThreshold) || 1, 1);
+        var stock = Math.max(Number(product.stock) || 0, 0);
+        var severity = stock === 0 || stock <= threshold / 2 ? "red" : "orange";
+        var fill = Math.min(100, Math.round(stock / (threshold * 2) * 100));
+        var image = product.image || "../assets/logo-small.png";
+        return '<a class="alert-row" href="../pages/product-overview.html?id=' + encodeURIComponent(product.id) + '">' +
+          '<img src="' + esc(image) + '" alt="" class="alert-img"><div class="alert-info">' +
+          '<p class="alert-name">' + esc(product.name) + '</p><p class="alert-type">' + esc(product.category || product.brand || "Product") +
+          '</p></div><div class="alert-bar ' + severity + '"><div class="fill" style="width: ' + fill +
+          '%"></div><p>Stock Indicator</p></div><div class="alert-units ' + severity +
+          '"><span class="units-badge">' + stock + ' Units</span><p>Units Left</p></div></a>';
+      }).join("") : '<p class="dashboard-empty">No stock alerts</p>';
+      $$("img.alert-img", alertsContainer).forEach(function (image) {
+        image.addEventListener("error", function () {
+          image.src = "../assets/logo-small.png";
+        }, { once: true });
+      });
+      $$(".alert-bar .fill", alertsContainer).forEach(function (fill) {
+        var width = fill.style.width;
+        fill.style.width = "0%";
+        fill.style.transition = "width .8s ease";
+        setTimeout(function () { fill.style.width = width; }, 80);
+      });
+    }
+
+    var topSellersContainer = $("#dashboardTopSellers");
+    if (topSellersContainer) {
+      topSellersContainer.innerHTML = sellers.length ? sellers.map(function (seller, index) {
+        var product = products.find(function (entry) {
+          return String(entry.id) === String(seller.productId);
+        });
+        var image = product && product.image ? product.image : "../assets/logo-small.png";
+        var type = product ? (product.category || product.brand || "") : (seller.quantity + " sold");
+        return '<a class="top-item" href="../pages/product-overview.html?id=' + encodeURIComponent(seller.productId) + '">' +
+          '<span class="rank">#' + (index + 1) + '</span><img src="' + esc(image) + '" alt="">' +
+          '<div><p class="top-name">' + esc(seller.name) + '</p><p class="top-type">' + esc(type) + '</p></div></a>';
+      }).join("") : '<p class="dashboard-empty">No sales yet</p>';
+      $$(".top-item img", topSellersContainer).forEach(function (image) {
+        image.addEventListener("error", function () {
+          image.src = "../assets/logo-small.png";
+        }, { once: true });
+      });
+    }
 
     // search: press Enter to look the product up in the Inventory Hub
     var search = $(".search input");
@@ -390,246 +441,185 @@
       });
     }
 
-    // click an alert or a top-selling item -> open it in the Inventory Hub
-    $$(".alert-row, .top-item").forEach(function (row) {
-      var nameEl = $(".alert-name, .top-name", row);
-      if (!nameEl) return;
-      row.style.cursor = "pointer";
-      row.addEventListener("click", function () {
-        var name = nameEl.textContent.replace(/\(.*\)/, "").trim();
-        location.href = "../pages/inventory.html?q=" + encodeURIComponent(name);
-      });
-    });
   }
 
   // ---------------------------------------------------------------
   // 7. INVENTORY HUB (inventory.html)
   // ---------------------------------------------------------------
-  function availabilityOf(qty) {
-    if (qty <= 0) return { cls: "out", label: "Out of stock" };
-    if (qty <= 10) return { cls: "low", label: "Low stock" };
-    return { cls: "in", label: "In-stock" };
-  }
-
   function inventoryPage() {
     var tbody = $("table tbody");
-    var search = $(".search input");
-    var statNums = $$(".stats .stat .num"); // Total Units, Products, Low Stock, Out of Stock
-
-    // stock bars grow when the page opens
-    $$(".dist-row .fill").forEach(function (fill) {
-      var width = fill.style.width;
-      fill.style.width = "0%";
-      fill.style.transition = "width .8s ease";
-      setTimeout(function () { fill.style.width = width; }, 80);
-    });
-
-    // --- build one table row for a product we added ---
-    function makeRow(p) {
-      var av = availabilityOf(p.qty);
-      var tr = document.createElement("tr");
-      tr.innerHTML =
-        '<td class="left"><a href="../pages/product-overview.html" class="product-link">' + esc(p.name) + "</a></td>" +
-        "<td>" + esc(p.category) + "</td>" +
-        "<td>" + peso(p.price) + "</td>" +
-        "<td>" + esc(p.variation) + "</td>" +
-        "<td>" + p.qty + "</td>" +
-        '<td class="' + av.cls + '">' + av.label + "</td>" +
-        '<td class="date">' + esc(p.created) + "</td>";
-      return tr;
-    }
-
-    // --- keep the four number boxes up to date ---
-    function bumpStats(p) {
-      var av = availabilityOf(p.qty);
-      function add(index, amount) {
-        if (statNums[index]) statNums[index].textContent = parseNumber(statNums[index].textContent) + amount;
-      }
-      add(0, p.qty);
-      add(1, 1);
-      if (av.cls === "low") add(2, 1);
-      if (av.cls === "out") add(3, 1);
-    }
-
-    // products added earlier come back every time the page opens
-    load("thv_added", []).slice().reverse().forEach(function (p) {
-      tbody.insertBefore(makeRow(p), tbody.firstChild);
-      bumpStats(p);
-    });
-
-    // --- search + filters ---
-    var classOf = { "In-stock": "in", "Out of stock": "out", "Low stock": "low" };
-    var noResults = document.createElement("tr");
-    noResults.innerHTML = '<td colspan="7" style="padding:30px;color:#777;">No products found.</td>';
-    noResults.style.display = "none";
-    tbody.appendChild(noResults);
-
+    var search = $(".products-head .search input");
+    var stats = $$(".hub .stat .num");
+    var distributionList = $(".distribution-list");
+    var distributionEmpty = $(".distribution-empty");
+    var activityList = $(".activities ul");
+    var products = window.Store.getProducts();
+    var inventoryStats = window.Store.getInventoryStats();
+    var availabilityClass = { "In-stock": "in", "Low stock": "low", "Out of stock": "out" };
+    var pageSize = 10;
+    var currentPage = 1;
     var filterState = { Category: "All", Availability: "All" };
+    var noResults = document.createElement("tr");
+    var emptyCell = document.createElement("td");
 
-    function applyFilters() {
-      var q = search ? search.value.trim().toLowerCase() : "";
-      var shown = 0;
+    stats[0].textContent = inventoryStats.totalUnits.toLocaleString("en-PH");
+    stats[1].textContent = inventoryStats.productCount.toLocaleString("en-PH");
+    stats[2].textContent = inventoryStats.lowStockCount.toLocaleString("en-PH");
+    stats[3].textContent = inventoryStats.outOfStockCount.toLocaleString("en-PH");
 
-      $$("tr", tbody).forEach(function (tr) {
-        if (tr === noResults) return;
-        var cells = tr.children;
-        var okSearch = !q || tr.textContent.toLowerCase().indexOf(q) !== -1;
-        var okCategory = filterState.Category === "All" || cells[1].textContent.trim() === filterState.Category;
-        var okAvail = filterState.Availability === "All" || cells[5].classList.contains(classOf[filterState.Availability]);
-        var show = okSearch && okCategory && okAvail;
-        tr.style.display = show ? "" : "none";
-        if (show) shown++;
+    function renderDistribution() {
+      var totals = {};
+      var totalUnits = inventoryStats.totalUnits;
+      products.forEach(function (product) {
+        var category = String(product.category || "Other");
+        totals[category] = (totals[category] || 0) + (Number(product.stock) || 0);
       });
-
-      noResults.style.display = shown === 0 ? "" : "none";
+      var categories = Object.keys(totals);
+      distributionList.innerHTML = "";
+      distributionEmpty.hidden = categories.length > 0;
+      categories.forEach(function (category, index) {
+        var share = totalUnits ? Math.round(totals[category] / totalUnits * 100) : 0;
+        var row = document.createElement("div");
+        row.className = "dist-row " + ["juice", "cartridges", "pods", "mods"][index % 4];
+        row.innerHTML =
+          '<div class="dist-text"><span>' + esc(category) + '</span><span>' + share + '%</span></div>' +
+          '<div class="bar"><div class="fill"></div></div>';
+        var fill = $(".fill", row);
+        fill.style.width = "0%";
+        fill.style.transition = "width .8s ease";
+        distributionList.appendChild(row);
+        window.setTimeout(function () {
+          fill.style.width = share + "%";
+        }, 80);
+      });
     }
 
+    function renderRecent() {
+      var entries = window.Store.getActivity().slice(0, 7);
+      activityList.innerHTML = "";
+      if (!entries.length) {
+        var empty = document.createElement("li");
+        empty.textContent = "No activities yet.";
+        activityList.appendChild(empty);
+        return;
+      }
+      entries.forEach(function (entry) {
+        var item = document.createElement("li");
+        var avatar = document.createElement("img");
+        var type = document.createElement("span");
+        var text = document.createElement("span");
+        var date = document.createElement("span");
+        avatar.src = "../assets/logo-small.png";
+        avatar.alt = "";
+        type.className = "who";
+        type.textContent = entry.userName || "System";
+        text.className = "what";
+        text.textContent = entry.text || "";
+        date.className = "time";
+        var createdAt = new Date(entry.createdAt);
+        date.textContent = isNaN(createdAt.getTime())
+          ? ""
+          : createdAt.toLocaleString("en-PH", {
+            year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit"
+          });
+        item.appendChild(avatar);
+        item.appendChild(type);
+        item.appendChild(text);
+        item.appendChild(date);
+        activityList.appendChild(item);
+      });
+      reshade($$("li", activityList));
+    }
+
+    function filteredProducts() {
+      var query = search ? search.value.trim().toLowerCase() : "";
+      return products.filter(function (product) {
+        var category = String(product.category || "Other");
+        var availability = window.Store.availability(product);
+        var content = [product.name, product.brand, category, product.variation, product.description].join(" ").toLowerCase();
+        return (!query || content.indexOf(query) !== -1) &&
+          (filterState.Category === "All" || category === filterState.Category) &&
+          (filterState.Availability === "All" || availability === filterState.Availability);
+      });
+    }
+
+    function renderProducts() {
+      var matches = filteredProducts();
+      var pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
+      currentPage = Math.min(currentPage, pageCount);
+      var start = (currentPage - 1) * pageSize;
+      var visible = matches.slice(start, start + pageSize);
+      tbody.innerHTML = "";
+      visible.forEach(function (product) {
+        var availability = window.Store.availability(product);
+        var created = new Date(product.createdAt);
+        var dateText = isNaN(created.getTime()) ? "" : created.toLocaleDateString("en-PH", {
+          year: "numeric", month: "long", day: "numeric"
+        });
+        var row = document.createElement("tr");
+        row.innerHTML =
+          '<td class="left"><a href="../pages/product-overview.html?id=' + encodeURIComponent(product.id) + '" class="product-link">' + esc(product.name) + "</a></td>" +
+          "<td>" + esc(product.category) + "</td>" +
+          "<td>₱" + (Number(product.price) || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "</td>" +
+          "<td>" + esc(product.variation || "") + "</td>" +
+          "<td>" + (Number(product.stock) || 0).toLocaleString("en-PH") + "</td>" +
+          '<td class="' + availabilityClass[availability] + '">' + availability + "</td>" +
+          '<td class="date">' + dateText + "</td>";
+        tbody.appendChild(row);
+      });
+      if (!matches.length) {
+        noResults.innerHTML = "";
+        emptyCell.textContent = products.length
+          ? "No products match your search or filters."
+          : "No products yet. Click Add Product to get started.";
+        noResults.appendChild(emptyCell);
+        tbody.appendChild(noResults);
+      }
+      var label = $(".pagination span");
+      label.textContent = "Page " + currentPage + " of " + pageCount;
+      var buttons = $$(".page-btn");
+      buttons[0].disabled = currentPage <= 1;
+      buttons[1].disabled = currentPage >= pageCount;
+    }
+
+    var categoryOptions = ["All"].concat(Array.from(new Set(products.map(function (product) {
+      return String(product.category || "Other");
+    }))));
     filterState = makeFilter($(".btn-filter"), [
-      { name: "Category", options: ["All", "Juice", "Pod", "Variable Mod", "Cartridge", "Device", "Coil", "E-liquid", "Accessories", "Other"] },
-      { name: "Availability", options: ["All", "In-stock", "Out of stock", "Low stock"] }
+      { name: "Category", options: categoryOptions },
+      { name: "Availability", options: ["All", "In-stock", "Low stock", "Out of stock"] }
     ], function (state) {
       filterState = state;
-      applyFilters();
+      currentPage = 1;
+      renderProducts();
     });
 
     if (search) {
-      search.addEventListener("input", applyFilters);
+      var query = new URLSearchParams(location.search).get("q");
+      if (query) search.value = query;
+      search.addEventListener("input", function () {
+        currentPage = 1;
+        renderProducts();
+      });
     }
 
-    // coming from the dashboard search? fill it in
-    var q = new URLSearchParams(location.search).get("q");
-    if (q && search) search.value = q;
-    applyFilters();
-
-    // --- remember which product was clicked ---
-    tbody.addEventListener("click", function (e) {
-      var link = e.target.closest("a.product-link");
-      if (!link) return;
-      var cells = link.closest("tr").children;
-      save("thv_selected", {
-        name: cells[0].textContent.trim(),
-        category: cells[1].textContent.trim(),
-        price: parseNumber(cells[2].textContent),
-        variation: cells[3].textContent.trim(),
-        qty: parseNumber(cells[4].textContent),
-        created: cells[6].textContent.trim()
-      });
+    var buttons = $$(".page-btn");
+    buttons[0].addEventListener("click", function () {
+      if (currentPage > 1) {
+        currentPage--;
+        renderProducts();
+      }
     });
-
-    // --- Add Product pop-up ---
-    $$(".actions .btn-blue").forEach(function (btn) {
-      if (btn.tagName === "BUTTON") {
-        btn.addEventListener("click", function () {
-          openAddProduct(function (p) {
-            var list = load("thv_added", []);
-            list.unshift(p);
-            save("thv_added", list);
-
-            tbody.insertBefore(makeRow(p), tbody.firstChild);
-            bumpStats(p);
-            addActivity(p.name, "added the product " + esc(p.name), "added the product");
-            applyFilters();
-            renderRecent();
-            toast("Product added: " + p.name);
-          });
-        });
+    buttons[1].addEventListener("click", function () {
+      if (currentPage < Math.ceil(filteredProducts().length / pageSize)) {
+        currentPage++;
+        renderProducts();
       }
     });
 
-    // --- pagination ---
-    setupPagination($$(".page-btn")[0], $$(".page-btn")[1], $(".pagination span"));
-
-    // --- Recent Activities box on the right ---
-    function renderRecent() {
-      var ul = $(".activities ul");
-      // remove entries we added before, then add them again (newest on top)
-      $$("li[data-log]", ul).forEach(function (li) { li.remove(); });
-
-      getActivity().slice(0, 7).reverse().forEach(function (entry) {
-        var li = document.createElement("li");
-        li.setAttribute("data-log", "1");
-        li.innerHTML =
-          '<img src="../assets/avatar.jpg" alt="">' +
-          '<span class="who">Roroy Maur</span>' +
-          '<span class="what">' + entry.full + "</span>" +
-          '<span class="time">' + timeAgo(entry.time) + "</span>";
-        ul.insertBefore(li, ul.firstChild);
-      });
-
-      while (ul.children.length > 7) ul.removeChild(ul.lastElementChild);
-      reshade($$("li", ul));
-    }
+    renderDistribution();
     renderRecent();
-  }
-
-  // the pop-up form for adding a product
-  function openAddProduct(onAdd) {
-    var overlay = document.createElement("div");
-    overlay.style.cssText =
-      "position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);" +
-      "z-index:1000;display:flex;align-items:center;justify-content:center;";
-
-    var form = document.createElement("form");
-    form.noValidate = true;
-    form.style.cssText =
-      "background:#fff;border-radius:14px;padding:30px 34px;width:520px;max-width:92%;" +
-      "font-family:Inter,sans-serif;color:#222;";
-
-    var input = "width:100%;height:44px;margin:6px 0 14px;padding:0 12px;border:1.5px solid #333;" +
-                "border-radius:4px;font:inherit;font-size:18px;box-sizing:border-box;background:#fff;";
-    var label = "font-size:18px;color:#555;";
-
-    form.innerHTML =
-      '<h2 style="font-size:30px;margin-bottom:16px;">Add Product</h2>' +
-      '<div style="' + label + '">Product name</div><input id="ap-name" type="text" style="' + input + '">' +
-      '<div style="' + label + '">Category</div>' +
-      '<select id="ap-cat" style="' + input + '"><option>Juice</option><option>Pod</option><option>Variable Mod</option><option>Cartridge</option></select>' +
-      '<div style="' + label + '">Variation (optional)</div><input id="ap-var" type="text" style="' + input + '">' +
-      '<div style="display:flex;gap:16px;">' +
-        '<div style="flex:1;"><div style="' + label + '">Price (₱)</div><input id="ap-price" type="number" min="0" style="' + input + '"></div>' +
-        '<div style="flex:1;"><div style="' + label + '">Quantity</div><input id="ap-qty" type="number" min="0" style="' + input + '"></div>' +
-      "</div>" +
-      '<p id="ap-error" style="color:#e11d1d;font-size:16px;min-height:20px;margin-bottom:10px;"></p>' +
-      '<div style="display:flex;justify-content:flex-end;gap:16px;">' +
-        '<button type="button" id="ap-cancel" style="height:44px;padding:0 26px;border:1px solid #e11d1d;background:#fff;color:#e11d1d;border-radius:4px;font-size:18px;cursor:pointer;">Cancel</button>' +
-        '<button type="submit" style="height:44px;padding:0 30px;border:none;background:#1565d8;color:#fff;border-radius:4px;font-size:18px;cursor:pointer;">Add</button>' +
-      "</div>";
-
-    overlay.appendChild(form);
-    document.body.appendChild(overlay);
-    $("#ap-name", form).focus();
-
-    function close() {
-      overlay.remove();
-      document.removeEventListener("keydown", onKey);
-    }
-    function onKey(e) { if (e.key === "Escape") close(); }
-    document.addEventListener("keydown", onKey);
-
-    $("#ap-cancel", form).addEventListener("click", close);
-    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
-
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var name = $("#ap-name", form).value.trim();
-      var price = parseFloat($("#ap-price", form).value);
-      var qty = parseInt($("#ap-qty", form).value, 10);
-      var error = $("#ap-error", form);
-
-      if (!name) { error.textContent = "Please enter a product name."; return; }
-      if (isNaN(price) || price < 0) { error.textContent = "Please enter a valid price."; return; }
-      if (isNaN(qty) || qty < 0) { error.textContent = "Please enter a valid quantity."; return; }
-
-      onAdd({
-        name: name,
-        category: $("#ap-cat", form).value,
-        variation: $("#ap-var", form).value.trim(),
-        price: price,
-        qty: qty,
-        created: todayText()
-      });
-      close();
-    });
+    renderProducts();
   }
 
   // ---------------------------------------------------------------
@@ -637,58 +627,98 @@
   // ---------------------------------------------------------------
   function editProductListPage() {
     var search = $(".search input");
-    var classOf = { "In-stock": "in", "Out of stock": "out", "Low stock": "low" };
+    var table = $(".pl-table");
+    var emptyState = $(".pl-empty");
+    var products = window.Store.getProducts();
+    var pageSize = 5;
+    var currentPage = 1;
     var filterState = { Category: "All", Availability: "All" };
+    var classOf = { "In-stock": "in", "Out of stock": "out", "Low stock": "low" };
 
-    function rows() {
-      return $$(".pl-table .pl-row").filter(function (r) { return !r.classList.contains("pl-head"); });
+    function filteredProducts() {
+      var query = search ? search.value.trim().toLowerCase() : "";
+      return products.filter(function (product) {
+        var category = String(product.category || "Other");
+        var availability = window.Store.availability(product);
+        var searchable = [product.name, product.brand, category, product.variation].join(" ").toLowerCase();
+        return (!query || searchable.indexOf(query) !== -1) &&
+          (filterState.Category === "All" || category === filterState.Category) &&
+          (filterState.Availability === "All" || availability === filterState.Availability);
+      });
     }
 
-    function applyFilters() {
-      var q = search ? search.value.trim().toLowerCase() : "";
-      rows().forEach(function (row) {
-        var cells = row.children;
-        var okSearch = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
-        var okCategory = filterState.Category === "All" || cells[2].textContent.trim() === filterState.Category;
-        var okAvail = filterState.Availability === "All" || cells[5].classList.contains(classOf[filterState.Availability]);
-        row.style.display = okSearch && okCategory && okAvail ? "" : "none";
+    function render() {
+      var matches = filteredProducts();
+      var pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
+      currentPage = Math.min(currentPage, pageCount);
+      $$(".pl-row:not(.pl-head)", table).forEach(function (row) { row.remove(); });
+      emptyState.hidden = matches.length > 0;
+      if (!matches.length) {
+        emptyState.textContent = products.length ? "No products match the selected filters." : "No products yet.";
+      }
+
+      matches.slice((currentPage - 1) * pageSize, currentPage * pageSize).forEach(function (product, index) {
+        var availability = window.Store.availability(product);
+        var row = document.createElement("div");
+        row.className = "pl-row";
+        if ((currentPage - 1) * pageSize + index === matches.length - 1) row.classList.add("last");
+        row.innerHTML =
+          '<div class="pl-first"><span class="pl-num">' + ((currentPage - 1) * pageSize + index + 1) + '.</span><img src="../assets/logo-small.png" alt=""></div>' +
+          "<span>" + esc(product.name) + "</span>" +
+          "<span>" + esc(product.category) + "</span>" +
+          "<span>₱" + (Number(product.price) || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "</span>" +
+          "<span>" + (Number(product.stock) || 0).toLocaleString("en-PH") + "</span>" +
+          '<span class="' + classOf[availability] + '">' + availability + "</span>" +
+          '<div class="pl-action"><a href="../pages/edit-product.html?id=' + encodeURIComponent(product.id) + '" class="pl-edit">Edit Product</a></div>';
+        table.appendChild(row);
       });
+
+      $(".pl-page-text").textContent = "Page " + currentPage + " of " + pageCount;
+      var buttons = $$(".pl-page-btn");
+      buttons[0].disabled = currentPage <= 1;
+      buttons[1].disabled = currentPage >= pageCount;
     }
 
     filterState = makeFilter($(".pl-filters"), [
-      { name: "Category", options: ["All", "Juice", "Pod", "Variable Mod", "Cartridge", "Device", "Coil", "E-liquid", "Accessories", "Other"] },
+      { name: "Category", options: ["All"].concat(Array.from(new Set(products.map(function (product) {
+        return String(product.category || "Other");
+      })))) },
       { name: "Availability", options: ["All", "In-stock", "Out of stock", "Low stock"] }
     ], function (state) {
       filterState = state;
-      applyFilters();
+      currentPage = 1;
+      render();
     });
 
     if (search) {
-      search.addEventListener("input", applyFilters);
+      search.addEventListener("input", function () {
+        currentPage = 1;
+        render();
+      });
     }
 
-    // remember which product's "Edit Product" button was clicked
-    $$(".pl-edit").forEach(function (button) {
-      button.addEventListener("click", function () {
-        var cells = button.closest(".pl-row").children;
-        save("thv_selected", {
-          name: cells[1].textContent.trim(),
-          category: cells[2].textContent.trim(),
-          price: parseNumber(cells[3].textContent),
-          variation: "",
-          qty: parseNumber(cells[4].textContent)
-        });
-      });
+    var buttons = $$(".pl-page-btn");
+    buttons[0].addEventListener("click", function () {
+      if (currentPage > 1) {
+        currentPage--;
+        render();
+      }
     });
-
-    setupPagination($$(".pl-page-btn")[0], $$(".pl-page-btn")[1], $(".pl-page-text"));
+    buttons[1].addEventListener("click", function () {
+      if (currentPage < Math.ceil(filteredProducts().length / pageSize)) {
+        currentPage++;
+        render();
+      }
+    });
+    render();
   }
 
   // ---------------------------------------------------------------
   // 9. EDIT PRODUCT (edit-product.html)
   // ---------------------------------------------------------------
   function editProductPage() {
-    var selected = load("thv_selected", null);
+    var productId = new URLSearchParams(location.search).get("id");
+    var product = productId ? window.Store.getProduct(productId) : null;
     var nameInput = $("#pname");
     var catInput = $("#pcat");
     var varInput = $("#pvar");
@@ -699,36 +729,42 @@
     var alertInput = $("#alert");
     var currentValues = $$(".r-value"); // [0] = current price, [1] = current units
 
-    // fill the form with the product that was clicked
-    var currentPrice = parseNumber(currentValues[0].textContent);
-    var currentQty = parseNumber(currentValues[1].textContent);
-
-    if (selected) {
-      $(".ep-header h1").textContent = selected.name;
-      nameInput.value = selected.name;
-      catInput.value = selected.category || catInput.value;
-      if (selected.variation !== undefined) varInput.value = selected.variation;
-      if (selected.brand !== undefined) brandInput.value = selected.brand;
-      if (selected.desc !== undefined) descInput.value = selected.desc;
-      if (selected.alertLevel !== undefined) alertInput.value = selected.alertLevel;
-      currentPrice = selected.price;
-      currentQty = selected.qty;
-      currentValues[0].textContent = peso(currentPrice);
-      currentValues[1].textContent = currentQty;
+    if (!product) {
+      $(".ep-header h1").textContent = "Product not found";
+      $(".ep-buttons").style.display = "none";
+      $(".ep-body").style.display = "none";
+      var notFoundMessage = $("#editProductNotFound");
+      notFoundMessage.hidden = false;
+      notFoundMessage.style.display = "block";
+      return;
     }
 
-    // the +/- boxes start at the current price and units
-    priceInput.value = currentPrice;
-    unitsInput.value = currentQty;
-
-    // remember what it was before editing
-    var before = {
-      name: nameInput.value, category: catInput.value, variation: varInput.value,
-      brand: brandInput.value, desc: descInput.value, price: currentPrice, qty: currentQty
-    };
+    $(".ep-header h1").textContent = product.name;
+    nameInput.value = product.name;
+    catInput.value = product.category || "";
+    varInput.value = product.variation || "";
+    brandInput.value = product.brand || "";
+    descInput.value = product.description || "";
+    currentValues[0].textContent = "₱" + (Number(product.price) || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    currentValues[1].textContent = (Number(product.stock) || 0).toLocaleString("en-PH");
+    priceInput.value = Number(product.price) || 0;
+    unitsInput.value = Number(product.stock) || 0;
+    alertInput.value = product.lowStockThreshold === null || product.lowStockThreshold === undefined ||
+      !Number.isFinite(Number(product.lowStockThreshold)) ? "" : Number(product.lowStockThreshold);
+    var overviewUrl = "../pages/product-overview.html?id=" + encodeURIComponent(product.id);
+    $(".btn-cancel").href = overviewUrl;
+    $(".btn-save").href = overviewUrl;
 
     // --- Upload / Remove photo ---
     var photo = $(".ep-photo img");
+    var placeholder = "../assets/logo-small.png";
+    photo.src = product.image || placeholder;
+    photo.alt = product.image ? product.name : "No product image available";
+    photo.onerror = function () {
+      photo.onerror = null;
+      photo.src = placeholder;
+      photo.alt = "No product image available";
+    };
     var picker = document.createElement("input");
     picker.type = "file";
     picker.accept = "image/*";
@@ -777,42 +813,22 @@
       if (isNaN(units) || units < 0) return bad(unitsInput, "Units can't be negative.");
       if (isNaN(alertLevel) || alertLevel < 0) return bad(alertInput, "Low stock level can't be negative.");
 
-      // write down every change in the activity log
-      function changed(label, oldValue, newValue) {
-        var o = "<u>" + esc(oldValue) + "</u>";
-        var n = "<u>" + esc(newValue) + "</u>";
-        addActivity(
-          name,
-          "updated the " + label + " of the product " + esc(name) + " from " + o + " to " + n,
-          "updated the " + label + " of the product from " + o + " to " + n
-        );
-      }
-
-      if (name !== before.name) {
-        var text = "updated the product name of the product <u>" + esc(before.name) + "</u> to <u>" + esc(name) + "</u>";
-        addActivity(name, text, text);
-      }
-      if (price !== before.price) changed("price", peso(before.price), peso(price));
-      if (units !== before.qty) changed("stock", before.qty, units);
-      if (catInput.value.trim() !== before.category) changed("category", before.category, catInput.value.trim());
-      if (varInput.value.trim() !== before.variation) changed("variation", before.variation || "none", varInput.value.trim() || "none");
-      if (brandInput.value.trim() !== before.brand) addActivity(name, "updated the product brand of the product " + esc(name) + " to <u>" + esc(brandInput.value.trim()) + "</u>", "updated the product brand to <u>" + esc(brandInput.value.trim()) + "</u>");
-      if (descInput.value.trim() !== before.desc.trim()) addActivity(name, "updated the description of the product " + esc(name), "updated the description of the product");
-
-      // save the new values, then go back to the overview
-      save("thv_selected", {
+      var changes = {
         name: name,
         category: catInput.value.trim(),
         variation: varInput.value.trim(),
         brand: brandInput.value.trim(),
-        desc: descInput.value.trim(),
+        description: descInput.value.trim(),
         price: price,
-        qty: units,
-        alertLevel: alertLevel,
-        created: selected ? selected.created : undefined,
-        updated: Date.now()
-      });
-      location.href = "../pages/product-overview.html";
+        stock: units,
+        lowStockThreshold: alertLevel
+      };
+      var result = window.Store.updateProduct(productId, changes);
+      if (!result.ok) {
+        toast(result.error || "Could not update the product.");
+        return;
+      }
+      location.href = "../pages/product-overview.html?id=" + encodeURIComponent(productId);
     });
   }
 
@@ -820,35 +836,140 @@
   // 10. PRODUCT OVERVIEW (product-overview.html)
   // ---------------------------------------------------------------
   function productOverviewPage() {
-    var s = load("thv_selected", null);
-    if (!s) return;
+    var productId = new URLSearchParams(location.search).get("id");
+    var product = productId ? window.Store.getProduct(productId) : null;
+    var overviewCard = $("#productOverviewCard");
+    var notFound = $("#productNotFound");
+    var removeButton = $("#removeProductButton");
+    var editButton = $("#editProductButton");
+    var removeModal = $("#removeProductModal");
+    var confirmText = $("#removeProductConfirmText");
+    var warning = $("#removeProductWarning");
+    var errorMessage = $("#removeProductError");
 
-    $(".ph-title").textContent = s.name;
+    if (!product) {
+      overviewCard.hidden = true;
+      notFound.hidden = false;
+      removeButton.hidden = true;
+      editButton.hidden = true;
+      return;
+    }
+    function displayValue(value) {
+      return value === null || value === undefined || String(value).trim() === "" ? "—" : String(value);
+    }
+
+    overviewCard.hidden = false;
+    notFound.hidden = true;
+    $(".ph-title").textContent = displayValue(product.name);
+    editButton.href = "../pages/edit-product.html?id=" + encodeURIComponent(product.id);
+    $$(".ph-tabs .tab").forEach(function (tab, index) {
+      tab.href = "../pages/" + (index === 0 ? "product-overview.html" : "product-history.html") +
+        "?id=" + encodeURIComponent(product.id);
+    });
+
+    var currentUser = window.Store.currentUser();
+    removeButton.hidden = !currentUser || currentUser.role !== "Admin";
 
     $$(".ov-list .item").forEach(function (item) {
       var key = $(".k", item).textContent.trim();
       var value = $(".v", item);
 
-      if (key === "Product name") value.textContent = s.name;
-      if (key === "Product Category" && s.category) value.textContent = s.category;
-      if (key === "Variation" && s.variation !== undefined) value.textContent = s.variation || "—";
-      if (key === "Date Added" && s.created) value.textContent = s.created;
-      if (key === "Product Brand" && s.brand !== undefined) value.textContent = s.brand || "—";
-      if (key === "Description" && s.desc !== undefined) value.textContent = s.desc || "—";
-      if (key === "Last Updated" && s.updated) {
-        var d = new Date(s.updated);
-        value.innerHTML =
-          esc(d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })) +
-          ' <span class="bar">|</span> ' +
-          esc(d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }));
+      if (key === "Product name") value.textContent = displayValue(product.name);
+      if (key === "Product Category") value.textContent = displayValue(product.category);
+      if (key === "Variation") value.textContent = displayValue(product.variation);
+      if (key === "Date Added") {
+        var created = product.createdAt ? new Date(product.createdAt) : null;
+        value.textContent = !created || isNaN(created.getTime()) ? "—" :
+          created.toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" }) +
+          " | " + created.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" });
+      }
+      if (key === "Product Brand") value.textContent = displayValue(product.brand);
+      if (key === "Description") value.textContent = displayValue(product.description);
+      if (key === "Last Updated") {
+        var updated = product.updatedAt ? new Date(product.updatedAt) : null;
+        value.textContent = !updated || isNaN(updated.getTime()) ? "—" :
+          updated.toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" }) +
+          " | " + updated.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" });
       }
     });
 
     $$(".side-row").forEach(function (row) {
       var key = $(".k", row).textContent.trim();
       var value = $(".v", row);
-      if (key === "Price") value.textContent = peso(s.price);
-      if (key === "In-Stock") value.textContent = s.qty;
+      if (key === "Price") {
+        var price = product.price;
+        value.textContent = price === null || price === undefined ||
+          (typeof price === "string" && price.trim() === "") || !Number.isFinite(Number(price))
+          ? "—"
+          : "₱" + Number(price).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      if (key === "In-Stock") {
+        var stock = product.stock;
+        value.textContent = stock === null || stock === undefined ||
+          (typeof stock === "string" && stock.trim() === "") || !Number.isFinite(Number(stock))
+          ? "—"
+          : Number(stock).toLocaleString("en-PH");
+      }
+    });
+
+    var image = $("#productImage");
+    var placeholder = "../assets/logo-small.png";
+    var hasProductImage = typeof product.image === "string" && product.image.trim();
+    image.src = hasProductImage ? product.image : placeholder;
+    image.alt = hasProductImage ? (product.name || "Product image") : "No product image available";
+    image.onerror = function () {
+      image.onerror = null;
+      image.src = placeholder;
+      image.alt = "No product image available";
+    };
+
+    removeButton.addEventListener("click", function () {
+      var user = window.Store.currentUser();
+      if (!user || user.role !== "Admin") {
+        removeButton.hidden = true;
+        return;
+      }
+      var hasUnfinishedOrder = window.Store.getOrders().some(function (order) {
+        return order && String(order.status || "").toLowerCase() === "in-process" &&
+          Array.isArray(order.items) && order.items.some(function (item) {
+            return item && String(item.productId) === String(product.id);
+          });
+      });
+      confirmText.textContent = "Remove " + (product.name || "—") + "? This cannot be undone.";
+      warning.hidden = !hasUnfinishedOrder;
+      errorMessage.hidden = true;
+      errorMessage.textContent = "";
+      removeModal.hidden = false;
+      $("#cancelRemoveProduct").focus();
+    });
+
+    function closeRemoveModal() {
+      removeModal.hidden = true;
+      removeButton.focus();
+    }
+
+    $("#cancelRemoveProduct").addEventListener("click", closeRemoveModal);
+    removeModal.addEventListener("click", function (event) {
+      if (event.target === removeModal) closeRemoveModal();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !removeModal.hidden) {
+        event.preventDefault();
+        closeRemoveModal();
+      }
+    });
+    $("#confirmRemoveProduct").addEventListener("click", function () {
+      var result = window.Store.deleteProduct(product.id);
+      if (!result.ok) {
+        errorMessage.textContent = result.error || "Could not remove the product.";
+        errorMessage.hidden = false;
+        return;
+      }
+      removeModal.hidden = true;
+      toast("Product removed: " + (result.productName || product.name));
+      window.setTimeout(function () {
+        location.href = "../pages/inventory.html";
+      }, 900);
     });
   }
 
@@ -856,24 +977,54 @@
   // 11. PRODUCT HISTORY (product-history.html)
   // ---------------------------------------------------------------
   function productHistoryPage() {
-    var s = load("thv_selected", null);
-    if (!s) return;
-
-    $(".ph-title").textContent = s.name;
-
+    var productId = new URLSearchParams(location.search).get("id");
+    var product = productId ? window.Store.getProduct(productId) : null;
     var list = $(".history-box");
+    list.innerHTML = "";
+    if (!product) {
+      $(".ph-title").textContent = "Product not found";
+      return;
+    }
+
+    $(".ph-title").textContent = product.name;
+    $$(".ph-tabs .tab").forEach(function (tab, index) {
+      tab.href = "../pages/" + (index === 0 ? "product-overview.html" : "product-history.html") +
+        "?id=" + encodeURIComponent(product.id);
+    });
+
     getActivity()
-      .filter(function (entry) { return entry.product === s.name; })
-      .reverse()
+      .filter(function (entry) { return String(entry.productId) === String(product.id); })
       .forEach(function (entry) {
         var li = document.createElement("li");
-        li.innerHTML =
-          '<div class="h-user"><img src="../assets/avatar.jpg" alt=""><span>Roroy Maur</span></div>' +
-          '<p class="h-text">' + entry.short + "</p>" +
-          '<span class="h-time">' + timeAgo(entry.time) + "</span>";
-        list.insertBefore(li, list.firstChild);
+        var user = document.createElement("div");
+        user.className = "h-user";
+        var avatar = document.createElement("img");
+        avatar.src = "../assets/logo-small.png";
+        avatar.alt = "";
+        var actor = document.createElement("span");
+        actor.textContent = entry.type || "Activity";
+        user.appendChild(avatar);
+        user.appendChild(actor);
+        var text = document.createElement("p");
+        text.className = "h-text";
+        text.textContent = entry.short || entry.full || "";
+        var date = document.createElement("span");
+        date.className = "h-time";
+        var createdAt = new Date(entry.time);
+        date.textContent = isNaN(createdAt.getTime()) ? "" : createdAt.toLocaleDateString("en-PH", {
+          year: "numeric", month: "long", day: "numeric"
+        });
+        li.appendChild(user);
+        li.appendChild(text);
+        li.appendChild(date);
+        list.appendChild(li);
       });
 
+    if (!list.children.length) {
+      var empty = document.createElement("li");
+      empty.textContent = "No product activity yet.";
+      list.appendChild(empty);
+    }
     reshade($$("li", list));
   }
 
@@ -885,15 +1036,33 @@
     var search = $(".al-search input");
     var filterState = { Date: "All" };
 
-    // add our saved activities on top
-    getActivity().reverse().forEach(function (entry) {
+    window.Store.getActivity().forEach(function (entry) {
       var row = document.createElement("div");
       row.className = "al-row";
-      row.innerHTML =
-        '<div class="c-user"><img src="../assets/avatar.jpg" alt=""><span>Roroy P. Maur</span></div>' +
-        '<p class="c-activity">' + entry.full + "</p>" +
-        '<span class="c-date">' + timeAgo(entry.time) + "</span>";
-      list.insertBefore(row, list.firstChild);
+      row.dataset.createdAt = entry.createdAt || "";
+      var user = document.createElement("div");
+      user.className = "c-user";
+      var avatar = document.createElement("img");
+      avatar.src = "../assets/logo-small.png";
+      avatar.alt = "";
+      var actor = document.createElement("span");
+      actor.textContent = entry.userName || "System";
+      user.append(avatar, actor);
+      var activity = document.createElement("p");
+      activity.className = "c-activity";
+      activity.textContent = entry.text || "";
+      var date = document.createElement("span");
+      date.className = "c-date";
+      var createdAt = new Date(entry.createdAt);
+      date.textContent = isNaN(createdAt.getTime()) ? "—" : createdAt.toLocaleString("en-PH", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+      });
+      row.append(user, activity, date);
+      list.appendChild(row);
     });
 
     var noResults = document.createElement("div");
@@ -904,14 +1073,22 @@
     function applyFilters() {
       var q = search.value.trim().toLowerCase();
       var shown = [];
+      var now = new Date();
+      var today = new Date(now);
+      today.setHours(0, 0, 0, 0);
+      var tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      var sevenDaysAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
 
       $$(".al-row", list).forEach(function (row) {
-        var isRecent = /ago/.test($(".c-date", row).textContent);
+        var timestamp = new Date(row.dataset.createdAt).getTime();
+        var validDate = !isNaN(timestamp);
+        var matchesDate = filterState.Date === "All" ||
+          (filterState.Date === "Today" && validDate && timestamp >= today.getTime() && timestamp < tomorrow.getTime()) ||
+          (filterState.Date === "Last 7 days" && validDate && timestamp >= sevenDaysAgo && timestamp <= now.getTime()) ||
+          (filterState.Date === "Older" && validDate && timestamp < sevenDaysAgo);
         var okSearch = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
-        var okDate = filterState.Date === "All" ||
-                     (filterState.Date === "Recent (ago)" && isRecent) ||
-                     (filterState.Date === "Older (dated)" && !isRecent);
-        var show = okSearch && okDate;
+        var show = okSearch && matchesDate;
         row.style.display = show ? "" : "none";
         if (show) shown.push(row);
       });
@@ -921,7 +1098,7 @@
     }
 
     filterState = makeFilter($(".al-filters"), [
-      { name: "Date", options: ["All", "Recent (ago)", "Older (dated)"] }
+      { name: "Date", options: ["All", "Today", "Last 7 days", "Older"] }
     ], function (state) {
       filterState = state;
       applyFilters();

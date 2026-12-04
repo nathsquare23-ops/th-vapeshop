@@ -1,626 +1,168 @@
-
-const STORAGE_KEY = "thVapeshopOrders";
-
-const sampleOrders = [
-    {
-        id: 1,
-        customer: "Roroy Maur",
-        date: "September 11, 2001",
-        time: "5:29 PM",
-        status: "In-Process",
-        payment: "Cash",
-        items: [
-            { name: "Vape Pod Pro Max XS V ETC", quantity: 1, price: 1000 },
-            { name: "Vape Pod Pro XS III ETC", quantity: 1, price: 1000 },
-            { name: "Vape Pod Pro XS V ETC", quantity: 1, price: 1000 },
-            { name: "Vape Pod Pro Max VII ETC", quantity: 1, price: 4300.60 }
-        ]
-    },
-    {
-        id: 2,
-        customer: "Richi Maur",
-        date: "September 11, 2001",
-        time: "2:29 PM",
-        status: "Completed",
-        payment: "GCash",
-        items: [
-            { name: "Vape Pod Pro Max XS V ETC", quantity: 1, price: 1000 }
-        ]
-    },
-    {
-        id: 3,
-        customer: "Kris Johnny",
-        date: "September 11, 2001",
-        time: "7:29 PM",
-        status: "Completed",
-        payment: "Cash",
-        items: [
-            { name: "Vape Pod Pro XS III ETC", quantity: 1, price: 1000 },
-            { name: "Vape Pod Pro XS V ETC", quantity: 1, price: 1000 }
-        ]
-    },
-    {
-        id: 4,
-        customer: "Paul Villanueva",
-        date: "September 11, 2001",
-        time: "3:29 AM",
-        status: "In-Process",
-        payment: "Cash",
-        items: [
-            { name: "Vape Pod Pro Max VII ETC", quantity: 1, price: 1000 }
-        ]
-    },
-    {
-        id: 5,
-        customer: "Paul Malicdem",
-        date: "September 11, 2001",
-        time: "1:38 PM",
-        status: "Completed",
-        payment: "GCash",
-        items: [
-            { name: "Vape Pod Pro XS III ETC", quantity: 5, price: 700 }
-        ]
-    },
-    {
-        id: 6,
-        customer: "Flux Hakaishin",
-        date: "September 12, 2001",
-        time: "4:38 PM",
-        status: "Completed",
-        payment: "Cash",
-        items: [
-            { name: "Vape Pod Pro Max XS V ETC", quantity: 3, price: 737 }
-        ]
-    },
-    {
-        id: 7,
-        customer: "Nathaniel Obis",
-        date: "September 12, 2001",
-        time: "7:10 PM",
-        status: "In-Process",
-        payment: "Cash",
-        items: [
-            { name: "Vape Pod Pro XS III ETC", quantity: 1, price: 550 }
-        ]
-    },
-    {
-        id: 8,
-        customer: "Roy Malicdem",
-        date: "September 13, 2001",
-        time: "9:38 PM",
-        status: "Completed",
-        payment: "GCash",
-        items: [
-            { name: "Vape Pod Pro Max VII ETC", quantity: 2, price: 440 }
-        ]
-    }
-];
-
-let orders = loadOrders();
-let sortAscending = false;
-let showAll = false;
-
-const orderCardsGrid = document.getElementById("orderCardsGrid");
-const recentOrdersTable = document.getElementById("recentOrdersTable");
-
-const orderModal = document.getElementById("orderModal");
-const detailsModal = document.getElementById("detailsModal");
-const orderForm = document.getElementById("orderForm");
-
-const toast = document.getElementById("toast");
-
-// LOAD AND SAVE ORDERS
-
-function loadOrders() {
-    const savedOrders = localStorage.getItem(STORAGE_KEY);
-
-    if (savedOrders) {
-        try {
-            return JSON.parse(savedOrders);
-        } catch (error) {
-            return [...sampleOrders];
-        }
-    }
-
-    return [...sampleOrders];
-}
-
-function saveOrders() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
-}
-
-// HELPER FUNCTIONS
-
-function getOrderTotal(order) {
-    return order.items.reduce((total, item) => {
-        return total + (item.quantity * item.price);
+document.addEventListener("DOMContentLoaded", function () {
+  const $ = function (selector, root) { return (root || document).querySelector(selector); };
+  const $$ = function (selector, root) { return Array.from((root || document).querySelectorAll(selector)); };
+  const ordersGrid = $("#orderCardsGrid");
+  const ordersTable = $("#recentOrdersTable");
+  const detailsModal = $("#detailsModal");
+  let newestFirst = true;
+  const esc = function (value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
+    });
+  };
+  const php = function (value) {
+    return "₱" + Number(value || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  const dateOf = function (order) {
+    const date = new Date(order.createdAt);
+    return Number.isNaN(date.getTime()) ? null : date;
+  };
+  const dateText = function (order) {
+    const date = dateOf(order);
+    return date ? date.toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" }) : "—";
+  };
+  const timeText = function (order) {
+    const date = dateOf(order);
+    return date ? date.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" }) : "—";
+  };
+  const itemsOf = function (order) {
+    return Array.isArray(order.items) ? order.items : [];
+  };
+  const quantityOf = function (order) {
+    return itemsOf(order).reduce(function (sum, item) { return sum + Number(item.quantity || 0); }, 0);
+  };
+  const totalOf = function (order) {
+    if (Number.isFinite(Number(order.total))) return Number(order.total);
+    return itemsOf(order).reduce(function (sum, item) {
+      return sum + Number(item.quantity || 0) * Number(item.unitPrice || 0);
     }, 0);
-}
-
-function getTotalQuantity(order) {
-    return order.items.reduce((total, item) => {
-        return total + item.quantity;
-    }, 0);
-}
-
-function formatCurrency(amount) {
-    return "₱" + amount.toLocaleString("en-PH", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
+  };
+  const sortedOrders = function () {
+    return Store.getOrders().slice().sort(function (left, right) {
+      const difference = new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime();
+      return newestFirst ? difference : -difference;
     });
-}
-
-function getStatusClass(status) {
-    return status === "Completed" ? "completed" : "in-process";
-}
-
-function showToast(message) {
-    toast.textContent = message;
-    toast.classList.add("show");
-
-    setTimeout(() => {
-        toast.classList.remove("show");
-    }, 2500);
-}
-
-// UPDATE SUMMARY
-
-function updateSummary() {
-    const totalOrders = orders.length;
-
-    const completedOrders = orders.filter(order => {
-        return order.status === "Completed";
-    }).length;
-
-    const totalItems = orders.reduce((total, order) => {
-        return total + getTotalQuantity(order);
-    }, 0);
-
-    document.getElementById("totalOrders").textContent = totalOrders;
-
-    document.getElementById("completedOrders").textContent =
-        completedOrders;
-
-    document.getElementById("totalItemsSold").textContent =
-        totalItems;
-}
-
-// DISPLAY ORDER CARDS
-
-function renderOrderCards() {
-    orderCardsGrid.innerHTML = "";
-
-    const latestOrders = [...orders].slice(-4).reverse();
-
-    latestOrders.forEach(order => {
-        const card = document.createElement("article");
-        card.className = "order-card";
-
-        const itemsHTML = order.items.map((item, index) => {
-            return `
-                <div class="order-item">
-                    <span>${String(index + 1).padStart(2, "0")}</span>
-                    <span class="order-item-name">${escapeHTML(item.name)}</span>
-                    <span class="order-item-price">
-                        ${formatCurrency(item.price * item.quantity)}
-                    </span>
-                </div>
-            `;
-        }).join("");
-
-        card.innerHTML = `
-            <div class="order-card-header">
-                <div class="order-number">
-                    ${String(order.id).padStart(2, "0")}
-                </div>
-
-                <div class="order-customer">
-                    <h3 title="${escapeHTML(order.customer)}">
-                        ${escapeHTML(order.customer)}
-                    </h3>
-
-                    <span class="order-status ${getStatusClass(order.status)}">
-                        ${order.status}
-                    </span>
-                </div>
-            </div>
-
-            <div class="order-date">
-                <span>${escapeHTML(order.date)}</span>
-                <span>${escapeHTML(order.time)}</span>
-            </div>
-
-            <div class="order-items-heading">
-                <span>Qty</span>
-                <span>Items</span>
-                <span class="order-item-price">Price</span>
-            </div>
-
-            <div class="order-items-list">
-                ${itemsHTML}
-            </div>
-
-            <div class="order-total">
-                <span>SubTotal</span>
-                <strong>${formatCurrency(getOrderTotal(order))}</strong>
-            </div>
-
-            <div class="order-actions">
-                <button
-                    class="action-button delete-button"
-                    type="button"
-                    data-action="delete"
-                    data-id="${order.id}"
-                    title="Delete order"
-                >⌫</button>
-
-                <button
-                    class="action-button edit-button"
-                    type="button"
-                    data-action="edit"
-                    data-id="${order.id}"
-                    title="Edit order"
-                >✎</button>
-
-                ${
-                    order.status === "In-Process"
-                    ? `
-                        <button
-                            class="action-button complete-button"
-                            type="button"
-                            data-action="complete"
-                            data-id="${order.id}"
-                        >
-                            Complete Order
-                        </button>
-                    `
-                    : `
-                        <button
-                            class="action-button complete-button"
-                            type="button"
-                            data-action="view"
-                            data-id="${order.id}"
-                        >
-                            View Order
-                        </button>
-                    `
-                }
-            </div>
-        `;
-
-        orderCardsGrid.appendChild(card);
-    });
-}
-
-// DISPLAY RECENT ORDERS TABLE
-
-function renderRecentOrders() {
-    recentOrdersTable.innerHTML = "";
-
-    let displayedOrders = [...orders].reverse();
-
-    if (!showAll) {
-        displayedOrders = displayedOrders.slice(0, 5);
+  };
+  const statusClass = function (status) {
+    return String(status || "In-Process").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  };
+  const itemSummary = function (order) {
+    return itemsOf(order).map(function (item) { return item.name; }).filter(Boolean).join(", ") || "No items";
+  };
+  const updateSummary = function () {
+    const orders = Store.getOrders();
+    const completedOrders = orders.filter(function (order) { return order.status === "Completed"; }).length;
+    const totalItems = orders.reduce(function (sum, order) { return sum + quantityOf(order); }, 0);
+    const totalSales = orders.reduce(function (sum, order) { return sum + totalOf(order); }, 0);
+    const title = $("h1");
+    if (title) title.textContent = "Today's Orders | " + new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
+    const ordersCount = $("#totalOrders");
+    const completedCount = $("#completedOrders");
+    const soldCount = $("#totalItemsSold");
+    const salesAmount = $("#totalSales");
+    if (ordersCount) ordersCount.textContent = orders.length.toLocaleString("en-PH");
+    if (completedCount) completedCount.textContent = completedOrders.toLocaleString("en-PH");
+    if (soldCount) soldCount.textContent = totalItems.toLocaleString("en-PH");
+    if (salesAmount) salesAmount.textContent = php(totalSales);
+  };
+  const openDetails = function (order) {
+    if (!detailsModal) return;
+    const content = $("#orderDetailsContent");
+    if (content) {
+      content.innerHTML = "<p><strong>Customer:</strong> " + esc(order.customer || "—") + "</p>" +
+        "<p><strong>Date:</strong> " + esc(dateText(order)) + " · " + esc(timeText(order)) + "</p>" +
+        "<p><strong>Payment:</strong> " + esc(order.payment || "—") + "</p>" +
+        "<div class=\"details-items\">" + itemsOf(order).map(function (item) {
+          return "<p>" + esc(item.name) + " × " + esc(item.quantity) + " — " +
+            php(Number(item.unitPrice || 0) * Number(item.quantity || 0)) + "</p>";
+        }).join("") + "</div><p><strong>Total:</strong> " + php(totalOf(order)) + "</p>";
     }
-
-    displayedOrders.forEach(order => {
-        const row = document.createElement("tr");
-
-        row.innerHTML = `
-            <td>${escapeHTML(order.customer)}</td>
-            <td>${formatCurrency(getOrderTotal(order))}</td>
-            <td>${getTotalQuantity(order)}</td>
-            <td>
-                <span class="status ${getStatusClass(order.status)}">
-                    ${order.status}
-                </span>
-            </td>
-            <td>${escapeHTML(order.date)} | ${escapeHTML(order.time)}</td>
-        `;
-
-        recentOrdersTable.appendChild(row);
-    });
-
-    document.getElementById("tableCount").textContent =
-        `Showing ${displayedOrders.length} of ${orders.length} orders`;
-
-    document.getElementById("viewAllButton").textContent =
-        showAll ? "Show Recent" : "View All";
-}
-
-// ESCAPE USER INPUT
-
-function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, character => {
-        const characters = {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        };
-
-        return characters[character];
-    });
-}
-
-// REFRESH PAGE CONTENT
-
-function renderPage() {
-    updateSummary();
-    renderOrderCards();
-    renderRecentOrders();
-}
-
-// OPEN AND CLOSE ORDER MODAL
-
-function openOrderModal(order = null) {
-    orderForm.reset();
-
-    document.getElementById("orderId").value = "";
-
-    if (order) {
-        document.getElementById("modalTitle").textContent = "Edit Order";
-
-        document.getElementById("orderId").value = order.id;
-        document.getElementById("customerName").value = order.customer;
-        document.getElementById("productName").value = order.items[0].name;
-        document.getElementById("productQuantity").value =
-            order.items[0].quantity;
-        document.getElementById("productPrice").value =
-            order.items[0].price;
-        document.getElementById("paymentMethod").value = order.payment;
-    } else {
-        document.getElementById("modalTitle").textContent = "New Order";
-    }
-
-    orderModal.classList.add("show");
-}
-
-function closeOrderModal() {
-    orderModal.classList.remove("show");
-}
-
-document.getElementById("newOrderButton").addEventListener("click", () => {
-    window.location.href = "../pages/sales-management-new-order.html";
-});
-
-document.getElementById("closeModalButton").addEventListener("click", closeOrderModal);
-document.getElementById("cancelModalButton").addEventListener("click", closeOrderModal);
-
-// SAVE NEW OR EDITED ORDER
-
-orderForm.addEventListener("submit", event => {
-    event.preventDefault();
-
-    const orderId = document.getElementById("orderId").value;
-
-    const customer = document.getElementById("customerName").value.trim();
-    const product = document.getElementById("productName").value.trim();
-
-    const quantity = Number(document.getElementById("productQuantity").value);
-    const price = Number(document.getElementById("productPrice").value);
-
-    const payment = document.getElementById("paymentMethod").value;
-
-    if (!customer || !product || quantity < 1 || price < 0) {
-        showToast("Please check the order information.");
-        return;
-    }
-
-    if (orderId) {
-        const order = orders.find(item => item.id === Number(orderId));
-
-        if (order) {
-            order.customer = customer;
-            order.items = [{
-                name: product,
-                quantity: quantity,
-                price: price
-            }];
-            order.payment = payment;
-        }
-
-        showToast("Order updated successfully.");
-    } else {
-        const newOrder = {
-            id: orders.length
-                ? Math.max(...orders.map(order => order.id)) + 1
-                : 1,
-            customer: customer,
-            date: new Date().toLocaleDateString("en-US", {
-                year: "numeric",
-                month: "long",
-                day: "numeric"
-            }),
-            time: new Date().toLocaleTimeString("en-US", {
-                hour: "numeric",
-                minute: "2-digit"
-            }),
-            status: "In-Process",
-            payment: payment,
-            items: [{
-                name: product,
-                quantity: quantity,
-                price: price
-            }]
-        };
-
-        orders.push(newOrder);
-
-        showToast("New order added successfully.");
-    }
-
-    saveOrders();
-    renderPage();
-    closeOrderModal();
-});
-
-// ORDER CARD ACTIONS
-
-orderCardsGrid.addEventListener("click", event => {
-    const button = event.target.closest("button[data-action]");
-
-    if (!button) return;
-
-    const action = button.dataset.action;
-    const id = Number(button.dataset.id);
-
-    const order = orders.find(item => item.id === id);
-
-    if (!order) return;
-
-    if (action === "delete") {
-        const confirmDelete = confirm(
-            `Are you sure you want to delete Order #${id}?`
-        );
-
-        if (!confirmDelete) return;
-
-        orders = orders.filter(item => item.id !== id);
-
-        saveOrders();
-        renderPage();
-
-        showToast("Order deleted successfully.");
-    }
-
-    if (action === "edit") {
-        openOrderModal(order);
-    }
-
-    if (action === "complete") {
-        const confirmComplete = confirm(
-            `Mark Order #${id} as completed?`
-        );
-
-        if (!confirmComplete) return;
-
-        order.status = "Completed";
-
-        saveOrders();
-        renderPage();
-
-        showToast("Order marked as completed.");
-    }
-
-    if (action === "view") {
-        openDetailsModal(order);
-    }
-});
-
-// ORDER DETAILS
-
-function openDetailsModal(order) {
-    const content = document.getElementById("orderDetailsContent");
-
-    const productsHTML = order.items.map(item => {
-        return `
-            <div class="details-product">
-                <span>
-                    ${escapeHTML(item.name)}
-                    <br>
-                    <small>${item.quantity} × ${formatCurrency(item.price)}</small>
-                </span>
-
-                <strong>${formatCurrency(item.quantity * item.price)}</strong>
-            </div>
-        `;
-    }).join("");
-
-    content.innerHTML = `
-        <div class="details-row">
-            <span class="details-label">Order Number</span>
-            <span class="details-value">
-                #${String(order.id).padStart(2, "0")}
-            </span>
-        </div>
-
-        <div class="details-row">
-            <span class="details-label">Customer</span>
-            <span class="details-value">${escapeHTML(order.customer)}</span>
-        </div>
-
-        <div class="details-row">
-            <span class="details-label">Order Date</span>
-            <span class="details-value">${escapeHTML(order.date)}</span>
-        </div>
-
-        <div class="details-row">
-            <span class="details-label">Order Time</span>
-            <span class="details-value">${escapeHTML(order.time)}</span>
-        </div>
-
-        <div class="details-row">
-            <span class="details-label">Payment Method</span>
-            <span class="details-value">${escapeHTML(order.payment)}</span>
-        </div>
-
-        <div class="details-row">
-            <span class="details-label">Status</span>
-            <span class="details-value">${escapeHTML(order.status)}</span>
-        </div>
-
-        <div class="details-products">
-            <h3>Purchased Products</h3>
-            ${productsHTML}
-        </div>
-
-        <div class="details-total">
-            <span>Total Amount</span>
-            <span>${formatCurrency(getOrderTotal(order))}</span>
-        </div>
-    `;
-
     detailsModal.classList.add("show");
-}
-
-document.getElementById("closeDetailsButton").addEventListener("click", () => {
-    detailsModal.classList.remove("show");
-});
-
-// SORT ORDERS
-
-document.getElementById("sortButton").addEventListener("click", () => {
-    sortAscending = !sortAscending;
-
-    orders.sort((a, b) => {
-        return sortAscending ? a.id - b.id : b.id - a.id;
+  };
+  const render = function () {
+    updateSummary();
+    const orders = sortedOrders();
+    if (ordersGrid) {
+      ordersGrid.innerHTML = orders.length ? orders.slice(0, 4).map(function (order) {
+        const items = itemsOf(order);
+        return '<article class="order-card"><div class="order-card-header">' +
+          '<div class="order-number">' + esc(String(order.id).slice(-2)) + '</div>' +
+          '<div class="order-customer"><h3>' + esc(order.customer || "—") + '</h3>' +
+          '<span class="order-status ' + esc(statusClass(order.status)) + '">' + esc(order.status || "In-Process") + '</span></div></div>' +
+          '<div class="order-date"><span>' + esc(dateText(order)) + '</span><span>' + esc(timeText(order)) + '</span></div>' +
+          '<div class="order-items-heading"><span>Qty</span><span>Items</span><span>Price</span></div>' +
+          '<div class="order-items-list">' + items.slice(0, 3).map(function (item) {
+            return '<div class="order-item"><span>' + esc(item.quantity) +
+              '</span><span class="order-item-name">' + esc(item.name) + '</span><span class="order-item-price">' +
+              php(Number(item.unitPrice || 0) * Number(item.quantity || 0)) + '</span></div>';
+          }).join("") + (items.length > 3 ? '<div class="order-item"><span></span><span class="order-item-name">+' +
+            (items.length - 3) + ' more</span><span></span></div>' : "") + '</div>' +
+          '<div class="order-total"><span>Subtotal</span><span>' + php(totalOf(order)) + '</span></div>' +
+          '<div class="order-actions"><button class="action-button delete-button" type="button" title="Delete Order" data-action="delete" data-id="' + esc(order.id) + '">×</button>' +
+          '<button class="action-button edit-button" type="button" title="View Order" data-action="details" data-id="' + esc(order.id) + '">⌕</button>' +
+          (order.status === "Completed" ? "" : '<button class="complete-button" type="button" data-action="complete" data-id="' + esc(order.id) + '">Complete Order</button>') +
+          '</div></article>';
+      }).join("") : '<p class="empty-state">No orders yet. Click New Order to create one.</p>';
+    }
+    if (ordersTable) {
+      ordersTable.innerHTML = orders.length ? orders.slice(0, 5).map(function (order) {
+        return "<tr><td>" + esc(order.customer || "—") + "</td><td>" + php(totalOf(order)) + "</td><td>" +
+          esc(quantityOf(order)) + '</td><td><span class="order-status ' + esc(statusClass(order.status)) + '">' +
+          esc(order.status || "In-Process") + "</span></td><td>" + esc(dateText(order)) + " · " + esc(timeText(order)) + "</td></tr>";
+      }).join("") : '<tr><td colspan="5" class="empty-state">No orders yet. Click New Order to create one.</td></tr>';
+    }
+    const count = $("#tableCount");
+    if (count) count.textContent = "Showing " + Math.min(orders.length, 5) + " of " + orders.length + " orders";
+  };
+  const actionButton = $("#orderCardsGrid");
+  if (actionButton) {
+    actionButton.addEventListener("click", function (event) {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+      const id = button.getAttribute("data-id");
+      const action = button.getAttribute("data-action");
+      if (action === "details") {
+        const order = Store.getOrder(id);
+        if (order) openDetails(order);
+      } else if (action === "complete") {
+        if (!window.confirm("Mark this order as Completed?")) return;
+        const result = Store.updateOrderStatus(id, "Completed");
+        if (!result.ok) window.alert(result.error);
+        else render();
+      } else if (action === "delete") {
+        if (!window.confirm("Delete this order and restore its stock?")) return;
+        const result = Store.deleteOrder(id);
+        if (!result.ok) window.alert(result.error);
+        else render();
+      }
     });
-
-    renderPage();
-
-    showToast(sortAscending ? "Oldest orders first." : "Newest orders first.");
+  }
+  $$(".close-modal, [data-close-modal]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const modal = button.closest(".modal-overlay");
+      if (modal) modal.classList.remove("show");
+    });
+  });
+  $$(".view-all-orders").forEach(function (link) {
+    link.addEventListener("click", function (event) {
+      event.preventDefault();
+      location.href = "../pages/sales-management-view-all-orders.html";
+    });
+  });
+  ["viewAllOrdersButton", "viewAllButton", "showAllOrdersButton"].forEach(function (id) {
+    const button = $("#" + id);
+    if (button) button.addEventListener("click", function () {
+      location.href = "../pages/sales-management-view-all-orders.html";
+    });
+  });
+  const newOrderButton = $("#newOrderButton");
+  if (newOrderButton) newOrderButton.addEventListener("click", function () {
+    location.href = "../pages/sales-management-new-order.html";
+  });
+  const sortButton = $("#sortButton");
+  if (sortButton) sortButton.addEventListener("click", function () {
+    newestFirst = !newestFirst;
+    render();
+  });
+  render();
 });
-
-// VIEW ALL ORDERS
-
-function showAllOrders() {
-    showAll = !showAll;
-    renderRecentOrders();
-}
-
-document.getElementById("viewAllButton").addEventListener("click", showAllOrders);
-document.getElementById("showAllOrdersButton").addEventListener("click", showAllOrders);
-
-document.getElementById("viewAllOrdersButton").addEventListener("click", () => {
-    window.location.href = "../pages/sales-management-view-all-orders.html";
-});
-
-// CLOSE MODALS WHEN CLICKING OUTSIDE
-
-orderModal.addEventListener("click", event => {
-    if (event.target === orderModal) {
-        closeOrderModal();
-    }
-});
-
-detailsModal.addEventListener("click", event => {
-    if (event.target === detailsModal) {
-        detailsModal.classList.remove("show");
-    }
-});
-
-// INITIAL DISPLAY
-
-renderPage();

@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@400;500;600&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css">
+<script src="../js/store.js"></script>
 <script src="../js/fit-screen.js" defer></script>
 <script src="../js/app.js" defer></script>
 </head>
@@ -24,53 +25,48 @@
       <a class="back-button" href="../pages/settings.html">Go back</a>
 
       <div class="profile-heading">
-        <img class="profile-picture" src="../assets/avatar.jpg" alt="Account profile picture">
-        <div class="profile-name">Natalie M. Perello</div>
-        <div class="profile-email">NatPerello@gmail.com</div>
+        <div class="profile-picture profile-initials" id="profileInitials" aria-hidden="true"></div>
+        <div class="profile-name" id="profileName"></div>
+        <div class="profile-email" id="profileEmail"></div>
       </div>
 
-      <form id="accountForm" class="account-form">
+      <form id="accountForm" class="account-form" novalidate>
         <div class="form-column">
           <label class="field">
             <span>Full Name</span>
-            <input type="text" name="fullName" placeholder="Your First Name">
+            <input type="text" name="fullName" placeholder="Full name" required>
           </label>
 
           <label class="field">
             <span>Email</span>
-            <input type="email" name="email" placeholder="Your Email Address">
+            <input type="email" name="email" placeholder="Email address" required>
           </label>
 
           <label class="field">
             <span>Phone Number</span>
-            <input type="tel" name="phone" placeholder="Your Phone Number">
+            <input type="tel" name="phone" placeholder="Phone number">
           </label>
 
           <label class="field">
             <span>Address</span>
-            <input type="text" name="address" placeholder="Your Address">
+            <input type="text" name="address" placeholder="Address">
           </label>
         </div>
 
         <div class="form-column">
           <label class="field">
-            <span>Username</span>
-            <input type="text" name="username" placeholder="Enter Username">
+            <span>Current Password</span>
+            <input type="password" name="currentPassword" placeholder="Required to change password" autocomplete="current-password">
           </label>
 
           <label class="field">
-            <span>Old Password</span>
-            <input type="password" name="oldPassword" placeholder="Enter Old Password">
+            <span>New Password</span>
+            <input type="password" name="newPassword" placeholder="Leave blank to keep current password" autocomplete="new-password">
           </label>
 
           <label class="field">
-            <span>New Password*</span>
-            <input type="password" name="newPassword" placeholder="Enter New Password">
-          </label>
-
-          <label class="field">
-            <span>Confirm Password*</span>
-            <input type="password" name="confirmPassword" placeholder="Confirm New Password">
+            <span>Confirm New Password</span>
+            <input type="password" name="confirmPassword" placeholder="Confirm new password" autocomplete="new-password">
           </label>
         </div>
 

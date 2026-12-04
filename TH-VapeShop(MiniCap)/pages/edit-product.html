@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TH Vapeshop - Edit Product</title>
+  <title>Edit Product | TH Vapeshop</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
   <!-- inventory.css holds the sidebar and top bar styles shared by these pages -->
   <link rel="stylesheet" href="../css/inventory.css">
   <link rel="stylesheet" href="../css/edit-product.css">
 <link rel="stylesheet" href="../css/style.css">
+<script src="../js/store.js"></script>
 <script src="../js/fit-screen.js" defer></script>
 <script src="../js/app.js" defer></script>
 </head>
@@ -30,7 +31,7 @@
 
         <!-- Title + buttons -->
         <div class="ep-header">
-          <h1>Vape na Pod Pro Max XS</h1>
+          <h1>Product</h1>
           <div class="ep-buttons">
             <a href="../pages/product-overview.html" class="btn-cancel">Cancel</a>
             <a href="../pages/product-overview.html" class="btn-save">Save</a>
@@ -44,7 +45,7 @@
             <h2 class="ep-h">Primary Details</h2>
 
             <div class="ep-photo">
-              <img src="../assets/vape-pod-iv-max.png" alt="Vape Pod">
+              <img src="../assets/logo-small.png" alt="No product image available">
               <div class="photo-links">
                 <a href="#" class="upload">Upload</a>
                 <a href="#" class="remove">Remove</a>
@@ -54,23 +55,23 @@
             <div class="ep-form">
               <div class="field">
                 <label for="pname">Product name</label>
-                <input type="text" id="pname" value="Pod ng Vape na Pro Max XS">
+                <input type="text" id="pname">
               </div>
               <div class="field">
                 <label for="pcat">Product Category</label>
-                <input type="text" id="pcat" value="Pod">
+                <input type="text" id="pcat">
               </div>
               <div class="field">
                 <label for="pvar">Product Variation</label>
-                <input type="text" id="pvar" value="0.6 ohms">
+                <input type="text" id="pvar">
               </div>
               <div class="field">
                 <label for="pbrand">Product Brand</label>
-                <input type="text" id="pbrand" value="Porsche">
+                <input type="text" id="pbrand">
               </div>
               <div class="field top">
                 <label for="pdesc">Description</label>
-                <textarea id="pdesc">Kris John Kennedy Obis ay naka tira sa north caloocan. May alaga rin silang pusa. Tinago ni Obis yung graham nung pumunta kami sa birthday nya inang yan</textarea>
+                <textarea id="pdesc"></textarea>
               </div>
             </div>
           </div>
@@ -81,7 +82,7 @@
             <h2 class="ep-h">Price Details</h2>
             <div class="row">
               <span class="r-label">Current Product Price</span>
-              <span class="r-value">₱5,000.60</span>
+              <span class="r-value"></span>
             </div>
             <div class="row adjust">
               <span class="r-label bold">Adjust Product Price</span>
@@ -101,7 +102,7 @@
             <h2 class="ep-h">Stock Details</h2>
             <div class="row">
               <span class="r-label">Current Product Units</span>
-              <span class="r-value">48</span>
+              <span class="r-value"></span>
             </div>
             <div class="row adjust">
               <span class="r-label bold">Adjust Product Units</span>
@@ -125,7 +126,7 @@
                 <button type="button" class="step" data-target="alert" data-step="-1" aria-label="Decrease threshold">
                   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7 12h10"/></svg>
                 </button>
-                <input type="number" id="alert" class="wide" value="10">
+                <input type="number" id="alert" class="wide">
                 <button type="button" class="step" data-target="alert" data-step="1" aria-label="Increase threshold">
                   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7 12h10M12 7v10"/></svg>
                 </button>
@@ -139,6 +140,9 @@
 
           </div>
         </div>
+        <p id="editProductNotFound" hidden>
+          Product not found. <a href="../pages/inventory.html">Return to Inventory Hub</a>.
+        </p>
 
       </section>
     </main>

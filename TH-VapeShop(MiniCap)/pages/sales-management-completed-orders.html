@@ -3,15 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sales Management | Completed Orders</title>
+    <title>Completed Orders | TH Vapeshop</title>
     <link rel="stylesheet" href="../css/sales-report-completed-orders.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/sales-management-completed-orders.css">
+    <script src="../js/store.js"></script>
     <script src="../js/fit-screen.js" defer></script>
-    <script src="../js/app.js" defer></script>
+<script src="../js/app.js" defer></script>
 </head>
 <body>
     <main class="main-content completed-orders-main">
@@ -34,8 +35,8 @@
                 <h1>Completed Orders</h1>
 
                 <div class="header-actions">
-                    <button class="action-button" type="button">View All</button>
-                    <button class="action-button sort-button" type="button">
+                    <button class="action-button" id="viewAllOrdersButton" type="button">View All</button>
+                    <button class="action-button sort-button" id="sortOrdersButton" type="button">
                         <span aria-hidden="true">☷</span>
                         Sort
                     </button>
@@ -45,12 +46,12 @@
             <div class="table-wrapper">
                 <table class="orders-table">
                     <colgroup>
-                        <col style="width: 18%">
+                        <col style="width: 16%">
                         <col style="width: 13%">
                         <col style="width: 8%">
-                        <col style="width: 18%">
-                        <col style="width: 33%">
-                        <col style="width: 10%">
+                        <col style="width: 16%">
+                        <col style="width: 27%">
+                        <col style="width: 20%">
                     </colgroup>
                     <thead>
                         <tr>
@@ -62,56 +63,15 @@
                             <th scope="col" aria-label="Actions"></th>
                         </tr>
                     </thead>
-                    <tbody id="ordersTableBody">
-                        <tr data-order-id="1">
-                            <td>Roroy Maur</td>
-                            <td>₱1,000.00</td>
-                            <td>1</td>
-                            <td>Cash</td>
-                            <td>September 11, 2001 | 3:38AM</td>
-                            <td><button class="view-order-button" type="button">View Order</button></td>
-                        </tr>
-                        <tr data-order-id="2">
-                            <td>Paul Malicdem</td>
-                            <td>₱3,500.00</td>
-                            <td>5</td>
-                            <td>Cash</td>
-                            <td>September 11, 2001 | 1:38PM</td>
-                            <td><button class="view-order-button" type="button">View Order</button></td>
-                        </tr>
-                        <tr data-order-id="3">
-                            <td>Flux Hakaishin</td>
-                            <td>₱2,210.00</td>
-                            <td>3</td>
-                            <td>E-Payment</td>
-                            <td>September 12, 2001 | 4:38PM</td>
-                            <td><button class="view-order-button" type="button">View Order</button></td>
-                        </tr>
-                        <tr data-order-id="4">
-                            <td>Nathaniel Obis</td>
-                            <td>₱550.00</td>
-                            <td>1</td>
-                            <td>E-Payment</td>
-                            <td>September 12, 2001 | 7:10PM</td>
-                            <td><button class="view-order-button" type="button">View Order</button></td>
-                        </tr>
-                        <tr data-order-id="5">
-                            <td>Roy Malicdem</td>
-                            <td>₱880.00</td>
-                            <td>2</td>
-                            <td>E-Payment</td>
-                            <td>September 13, 2001 | 9:38PM</td>
-                            <td><button class="view-order-button" type="button">View Order</button></td>
-                        </tr>
-                    </tbody>
+                    <tbody id="ordersTableBody"></tbody>
                 </table>
             </div>
         </section>
 
         <div class="pagination">
-            <button class="pagination-button" type="button">Previous</button>
-            <span class="page-indicator">Page <strong>1</strong> of <strong>10</strong></span>
-            <button class="pagination-button" type="button">Next</button>
+            <button class="pagination-button" id="previousPageButton" type="button">Previous</button>
+            <span class="page-indicator">Page <strong id="currentPage">1</strong> of <strong id="totalPages">1</strong></span>
+            <button class="pagination-button" id="nextPageButton" type="button">Next</button>
         </div>
     </main>
 

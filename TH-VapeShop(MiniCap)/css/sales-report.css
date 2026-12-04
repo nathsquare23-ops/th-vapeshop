@@ -232,6 +232,13 @@ body {
     font-size: 15px;
 }
 
+.report-empty {
+    padding: 18px 8px;
+    color: #777;
+    font-size: 14px;
+    text-align: center;
+}
+
 .statistics {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -372,6 +379,10 @@ body {
     justify-content: space-between;
     color: #898989;
     font-size: 11px;
+}
+
+.x-axis span {
+    text-align: center;
 }
 
 /* COMPLETED ORDERS */

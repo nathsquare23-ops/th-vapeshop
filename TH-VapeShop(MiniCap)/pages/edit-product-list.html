@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TH Vapeshop - Edit Product List</title>
+  <title>Edit Product List | TH Vapeshop</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
   <!-- inventory.css holds the sidebar and top bar styles shared by these pages -->
   <link rel="stylesheet" href="../css/inventory.css">
   <link rel="stylesheet" href="../css/edit-product-list.css">
 <link rel="stylesheet" href="../css/style.css">
+<script src="../js/store.js"></script>
 <script src="../js/fit-screen.js" defer></script>
 <script src="../js/app.js" defer></script>
 </head>
@@ -49,63 +50,14 @@
               <span></span>
             </div>
 
-            <div class="pl-row">
-              <div class="pl-first"><span class="pl-num">1.</span><img src="../assets/vape-pod-iv-max.png" alt=""></div>
-              <span>Vape na Pod Pro Max XS</span>
-              <span>Juice</span>
-              <span>₱1000</span>
-              <span>43</span>
-              <span class="in">In- stock</span>
-              <div class="pl-action"><a href="../pages/edit-product.html" class="pl-edit">Edit Product</a></div>
-            </div>
-
-            <div class="pl-row">
-              <div class="pl-first"><span class="pl-num">2.</span><img src="../assets/vape-pod-iv-max.png" alt=""></div>
-              <span>Vape na Pod Pro Max XS</span>
-              <span>Juice</span>
-              <span>₱1000</span>
-              <span>43</span>
-              <span class="out">Out of stock</span>
-              <div class="pl-action"><a href="../pages/edit-product.html" class="pl-edit">Edit Product</a></div>
-            </div>
-
-            <div class="pl-row">
-              <div class="pl-first"><span class="pl-num">3.</span><img src="../assets/vape-pod-iv-max.png" alt=""></div>
-              <span>Vape na Pod Pro Max XS</span>
-              <span>Juice</span>
-              <span>₱1000</span>
-              <span>43</span>
-              <span class="out">Out of stock</span>
-              <div class="pl-action"><a href="../pages/edit-product.html" class="pl-edit">Edit Product</a></div>
-            </div>
-
-            <div class="pl-row">
-              <div class="pl-first"><span class="pl-num">4.</span><img src="../assets/vape-pod-iv-max.png" alt=""></div>
-              <span>Vape na Pod Pro Max XS</span>
-              <span>Juice</span>
-              <span>₱1000</span>
-              <span>43</span>
-              <span class="low">Low stock</span>
-              <div class="pl-action"><a href="../pages/edit-product.html" class="pl-edit">Edit Product</a></div>
-            </div>
-
-            <div class="pl-row last">
-              <div class="pl-first"><span class="pl-num">5.</span><img src="../assets/vape-pod-iv-max.png" alt=""></div>
-              <span>Vape na Pod Pro Max XS</span>
-              <span>Juice</span>
-              <span>₱1000</span>
-              <span>43</span>
-              <span class="low">Low stock</span>
-              <div class="pl-action"><a href="../pages/edit-product.html" class="pl-edit">Edit Product</a></div>
-            </div>
-
           </div>
+          <div class="pl-empty" hidden style="padding:24px;text-align:center;">No products yet.</div>
         </div>
       </section>
 
       <div class="pl-pagination">
         <button type="button" class="pl-page-btn">Previous</button>
-        <span class="pl-page-text">Page 1 of 10</span>
+        <span class="pl-page-text">Page 1 of 1</span>
         <button type="button" class="pl-page-btn">Next</button>
       </div>
 

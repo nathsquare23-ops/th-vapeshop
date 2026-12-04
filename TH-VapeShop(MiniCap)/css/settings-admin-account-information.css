@@ -270,6 +270,15 @@ a {
   object-fit: cover;
 }
 
+.profile-initials {
+  display: grid;
+  place-items: center;
+  background: #e8edf5;
+  color: #2e4258;
+  font-size: 42px;
+  font-weight: 500;
+}
+
 .profile-name {
   margin-top: 12px;
   font-size: 24px;

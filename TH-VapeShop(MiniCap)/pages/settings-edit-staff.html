@@ -7,8 +7,9 @@
     <link rel="stylesheet" href="../css/settings-user-management-account-edit.css">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/settings-edit-staff.css">
+    <script src="../js/store.js"></script>
     <script src="../js/fit-screen.js" defer></script>
-    <script src="../js/app.js" defer></script>
+<script src="../js/app.js" defer></script>
 </head>
 <body>
     <main class="main-content">
@@ -19,12 +20,7 @@
                 <div class="card-top-border"></div>
 
                 <div class="account-header staff-profile-header">
-                    <img
-                        src="../assets/avatar.jpg"
-                        alt="Staff profile"
-                        class="account-avatar"
-                        id="staffProfilePhoto"
-                    >
+                    <div class="account-avatar" id="staffInitials" aria-hidden="true"></div>
                     <div class="account-heading">
                         <h2 id="accountDisplayName"></h2>
                         <p id="accountDisplayEmail"></p>
@@ -41,22 +37,7 @@
                                 name="fullName"
                                 placeholder="Your First Name"
                                 required
-                                aria-describedby="fullNameError"
                             >
-                            <span class="field-error" id="fullNameError" aria-live="polite"></span>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="username">Username</label>
-                            <input
-                                type="text"
-                                id="username"
-                                name="username"
-                                placeholder="Enter Username"
-                                required
-                                aria-describedby="usernameError"
-                            >
-                            <span class="field-error" id="usernameError" aria-live="polite"></span>
                         </div>
 
                         <div class="form-group">
@@ -67,22 +48,7 @@
                                 name="email"
                                 placeholder="Your Email Address"
                                 required
-                                aria-describedby="emailError"
                             >
-                            <span class="field-error" id="emailError" aria-live="polite"></span>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="oldPassword">Old Password</label>
-                            <input
-                                type="password"
-                                id="oldPassword"
-                                name="oldPassword"
-                                placeholder="Enter Old Password"
-                                autocomplete="current-password"
-                                aria-describedby="oldPasswordError"
-                            >
-                            <span class="field-error" id="oldPasswordError" aria-live="polite"></span>
                         </div>
 
                         <div class="form-group">
@@ -101,11 +67,10 @@
                                 type="password"
                                 id="newPassword"
                                 name="newPassword"
-                                placeholder="Enter New Password"
+                                placeholder="Leave blank to keep the current password"
                                 autocomplete="new-password"
-                                aria-describedby="newPasswordError"
                             >
-                            <span class="field-error" id="newPasswordError" aria-live="polite"></span>
+                            <small>Optional. If set, use at least 8 characters.</small>
                         </div>
 
                         <div class="form-group">
@@ -119,19 +84,18 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="confirmPassword">Confirm Password*</label>
+                            <label for="confirmPassword">Confirm New Password</label>
                             <input
                                 type="password"
                                 id="confirmPassword"
                                 name="confirmPassword"
-                                placeholder="Confirm New Password"
+                                placeholder="Confirm the new password"
                                 autocomplete="new-password"
-                                aria-describedby="confirmPasswordError"
                             >
-                            <span class="field-error" id="confirmPasswordError" aria-live="polite"></span>
                         </div>
                     </div>
 
+                    <p class="form-message" id="formMessage" role="alert" aria-live="polite" hidden></p>
                     <div class="form-footer">
                         <button type="submit" class="save-button" id="saveButton">Save Changes</button>
                     </div>
@@ -141,8 +105,6 @@
             </section>
         </section>
     </main>
-
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="../js/settings-edit-staff.js"></script>
 </body>

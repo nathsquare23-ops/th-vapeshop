@@ -7,6 +7,7 @@
     <title>Data Management | TH Vapeshop</title>
     <link rel="stylesheet" href="../css/settings-data-management.css">
 <link rel="stylesheet" href="../css/style.css">
+<script src="../js/store.js"></script>
 <script src="../js/fit-screen.js" defer></script>
 <script src="../js/app.js" defer></script>
 </head>
@@ -32,56 +33,40 @@
 
             <div class="management-grid">
 
-                <!-- Automatic Database Backup -->
+                <!-- Database summary -->
                 <section class="management-card automatic-card">
 
                     <div class="card-heading">
-                        <span class="heading-icon">⟳</span>
-                        <h2>Automatic Database Backup</h2>
+                        <span class="heading-icon">▤</span>
+                        <h2>Database Summary</h2>
                     </div>
 
                     <div class="card-divider"></div>
 
-                    <div class="setting-row">
-                        <div>
-                            <h3>Automatic Backup</h3>
-                            <p>Automatically back up your database.</p>
-                        </div>
-
-                        <span class="status-pill enabled" id="backupStatus">
-                            Enabled
-                        </span>
-                    </div>
-
-                    <div class="setting-row frequency-row">
-                        <div>
-                            <h3>Backup Frequency</h3>
-                        </div>
-
-                        <select id="backupFrequency" class="frequency-select">
-                            <option value="Daily" selected>Daily</option>
-                            <option value="Weekly">Weekly</option>
-                        </select>
-                    </div>
-
                     <div class="setting-row last-backup-row">
                         <div>
-                            <h3>Last Successful Backup</h3>
+                            <h3>Last backup</h3>
                         </div>
 
                         <span class="backup-date" id="lastBackupDate">
-                            Sep 11, 2001
+                            —
                         </span>
                     </div>
 
-                    <div class="backup-notice">
-                        <span class="notice-icon">✓</span>
-                        <div>
-                            <strong>Backup completed successfully</strong>
-                            <p>Your latest database backup is ready</p>
+                    <div class="database-counts" aria-live="polite">
+                        <div class="setting-row">
+                            <h3>Products</h3>
+                            <span class="count-value" id="productCount">—</span>
+                        </div>
+                        <div class="setting-row">
+                            <h3>Orders</h3>
+                            <span class="count-value" id="orderCount">—</span>
+                        </div>
+                        <div class="setting-row">
+                            <h3>Users</h3>
+                            <span class="count-value" id="userCount">—</span>
                         </div>
                     </div>
-
                 </section>
 
                 <!-- Manual Backup and Restore -->
@@ -120,8 +105,31 @@
                         <h3>Restore Database</h3>
                         <p>Restore your database using an existing backup.</p>
 
-                        <button class="danger-button" id="restoreBackupButton">
+                        <button class="secondary-button" id="restoreBackupButton">
                             Restore Database
+                        </button>
+                        <input id="restoreFileInput" type="file" accept=".json,application/json" hidden>
+                    </div>
+
+                    <div class="card-divider section-divider"></div>
+
+                    <div class="manual-section">
+                        <h3>Load demo data</h3>
+                        <p>Replace the current products and orders with demo records.</p>
+
+                        <button class="secondary-button" id="loadDemoDataButton">
+                            Load demo data
+                        </button>
+                    </div>
+
+                    <div class="card-divider section-divider"></div>
+
+                    <div class="manual-section">
+                        <h3>Clear all data</h3>
+                        <p>Remove products, orders, activity and staff accounts.</p>
+
+                        <button class="danger-button" id="clearAllDataButton">
+                            Clear all data
                         </button>
                     </div>
 
@@ -137,21 +145,46 @@
             <div class="modal-icon">!</div>
             <h2>Restore Database?</h2>
             <p>
-                Restoring a backup will replace your current database data.
-                Make sure you have a recent backup before continuing.
+                This will replace the current data with the selected backup.
             </p>
+            <p class="modal-error" id="restoreError" role="alert" hidden></p>
 
             <div class="modal-actions">
                 <button class="cancel-button" id="cancelRestore">
                     Cancel
                 </button>
                 <button class="confirm-button" id="confirmRestore">
-                    Confirm Restore
+                    Restore backup
                 </button>
             </div>
         </div>
     </div>
 
+    <div class="modal-overlay" id="demoModal">
+        <div class="confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="demoModalTitle">
+            <div class="modal-icon">!</div>
+            <h2 id="demoModalTitle">Load demo data?</h2>
+            <p>This replaces the current products and orders with demo data.</p>
+            <div class="modal-actions">
+                <button class="cancel-button" id="cancelDemo">Cancel</button>
+                <button class="confirm-button" id="confirmDemo">Load demo data</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="clearModal">
+        <div class="confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="clearModalTitle">
+            <div class="modal-icon">!</div>
+            <h2 id="clearModalTitle">Clear all data?</h2>
+            <p>This deletes all products, orders, activity and staff accounts. This cannot be undone.</p>
+            <div class="modal-actions">
+                <button class="cancel-button" id="cancelClear">Cancel</button>
+                <button class="confirm-button" id="confirmClear">Clear all data</button>
+            </div>
+        </div>
+    </div>
+
+    <p class="data-management-error" id="dataManagementError" role="alert" hidden></p>
     <div class="toast" id="toast"></div>
 
     <script src="../js/settings-data-management.js"></script>

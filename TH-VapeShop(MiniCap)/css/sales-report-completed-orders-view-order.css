@@ -239,6 +239,32 @@ body {
     min-height: 620px;
 }
 
+#orderDetails[hidden] {
+    display: none;
+}
+
+.order-not-found {
+    padding: 45px;
+    border-radius: 20px;
+    background: white;
+    color: #48505e;
+}
+
+.order-not-found h2 {
+    color: #05004e;
+    font-size: 28px;
+    font-weight: 500;
+}
+
+.order-not-found p {
+    margin: 12px 0 20px;
+    color: #777;
+}
+
+.order-not-found a {
+    color: #1366d9;
+}
+
 
 /* PURCHASED ITEMS */
 
@@ -270,11 +296,25 @@ body {
     border-bottom: none;
 }
 
-.product-image {
+.product-image,
+.product-image-placeholder {
     width: 165px;
     height: 165px;
     border-radius: 16px;
+}
+
+.product-image {
     object-fit: cover;
+}
+
+.product-image-placeholder {
+    display: grid;
+    place-items: center;
+    background: #e5e7eb;
+    color: #667085;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 30px;
+    font-weight: 700;
 }
 
 .product-information {
@@ -429,7 +469,8 @@ body {
         gap: 15px;
     }
 
-    .product-image {
+    .product-image,
+    .product-image-placeholder {
         width: 120px;
         height: 120px;
     }
@@ -526,7 +567,8 @@ body {
         gap: 12px;
     }
 
-    .product-image {
+    .product-image,
+    .product-image-placeholder {
         width: 85px;
         height: 85px;
     }

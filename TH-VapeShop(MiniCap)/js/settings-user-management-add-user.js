@@ -1,126 +1,77 @@
-
 document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("addUserForm");
+    const message = document.getElementById("formMessage");
+    const fields = {
+        fullName: document.getElementById("fullName"),
+        username: document.getElementById("username"),
+        email: document.getElementById("email"),
+        phone: document.getElementById("phone"),
+        address: document.getElementById("address"),
+        password: document.getElementById("newPassword"),
+        confirmPassword: document.getElementById("confirmPassword")
+    };
 
-    const addUserForm = document.getElementById("addUserForm");
-
-    const fullName = document.getElementById("fullName");
-    const username = document.getElementById("username");
-    const email = document.getElementById("email");
-    const phone = document.getElementById("phone");
-    const address = document.getElementById("address");
-
-    const newPassword = document.getElementById("newPassword");
-    const confirmPassword = document.getElementById("confirmPassword");
-
-    const toast = document.getElementById("toast");
-
-    function showToast(message) {
-        toast.textContent = message;
-        toast.classList.add("show");
-
-        setTimeout(function () {
-            toast.classList.remove("show");
-        }, 3000);
+    function showMessage(text, isSuccess) {
+        message.textContent = text;
+        message.classList.toggle("success", Boolean(isSuccess));
+        message.hidden = !text;
     }
 
-    addUserForm.addEventListener("submit", function (event) {
+    const currentUser = Store.currentUser();
+    if (!currentUser || String(currentUser.role).toLowerCase() !== "admin") {
+        window.location.replace("dashboard.html");
+        return;
+    }
 
+    form.addEventListener("submit", function (event) {
         event.preventDefault();
+        showMessage("");
 
-        const enteredFullName = fullName.value.trim();
-        const enteredUsername = username.value.trim();
-        const enteredEmail = email.value.trim();
-        const enteredNewPassword = newPassword.value;
-        const enteredConfirmPassword = confirmPassword.value;
+        const fullName = fields.fullName.value.trim();
+        const username = fields.username.value.trim();
+        const email = fields.email.value.trim();
+        const password = fields.password.value;
+        const confirmPassword = fields.confirmPassword.value;
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-        if (
-            enteredFullName === "" ||
-            enteredUsername === "" ||
-            enteredEmail === ""
-        ) {
-            showToast("Please complete all required fields.");
+        if (!fullName || !username || !email || !password || !confirmPassword) {
+            showMessage("Full name, username, email and password are required.");
+            return;
+        }
+        if (!emailPattern.test(email)) {
+            showMessage("Enter a valid email address.");
+            fields.email.focus();
+            return;
+        }
+        if (password.length < 8) {
+            showMessage("Password must have at least 8 characters.");
+            fields.password.focus();
+            return;
+        }
+        if (password !== confirmPassword) {
+            showMessage("Passwords do not match.");
+            fields.confirmPassword.focus();
             return;
         }
 
-        if (
-            enteredNewPassword === "" ||
-            enteredConfirmPassword === ""
-        ) {
-            showToast("Please enter and confirm the new password.");
-            return;
-        }
-
-        if (enteredNewPassword.length < 8) {
-            showToast("Password must have at least 8 characters.");
-            newPassword.focus();
-            return;
-        }
-
-        if (enteredNewPassword !== enteredConfirmPassword) {
-            showToast("Passwords do not match.");
-            confirmPassword.focus();
-            return;
-        }
-
-        let staffUsers = [];
-
-        const savedUsers = localStorage.getItem("thVapeshopStaff");
-
-        if (savedUsers) {
-            try {
-                staffUsers = JSON.parse(savedUsers);
-
-                if (!Array.isArray(staffUsers)) {
-                    staffUsers = [];
-                }
-            } catch (error) {
-                staffUsers = [];
-            }
-        }
-
-        const usernameExists = staffUsers.some(function (user) {
-            return user.username &&
-                user.username.toLowerCase() === enteredUsername.toLowerCase();
-        });
-
-        if (usernameExists) {
-            showToast("This username is already registered.");
-            username.focus();
-            return;
-        }
-
-        const emailExists = staffUsers.some(function (user) {
-            return user.email &&
-                user.email.toLowerCase() === enteredEmail.toLowerCase();
-        });
-
-        if (emailExists) {
-            showToast("This email is already registered.");
-            email.focus();
-            return;
-        }
-
-        const newStaff = {
-            id: Date.now(),
-            fullName: enteredFullName,
-            username: enteredUsername,
-            email: enteredEmail,
-            phone: phone.value.trim(),
-            address: address.value.trim(),
+        const result = Store.addUser({
+            fullName: fullName,
+            username: username,
+            email: email,
+            phone: fields.phone.value.trim(),
+            address: fields.address.value.trim(),
+            password: password,
             role: "Staff"
-        };
+        });
+        if (!result || !result.ok) {
+            showMessage(result && result.error ? result.error : "Unable to add this staff account.");
+            return;
+        }
 
-        staffUsers.push(newStaff);
-
-        localStorage.setItem(
-            "thVapeshopStaff",
-            JSON.stringify(staffUsers)
-        );
-
-        addUserForm.reset();
-
-        showToast("Staff account added successfully.");
-
+        form.reset();
+        showMessage("Staff account added successfully.", true);
+        window.setTimeout(function () {
+            window.location.href = "settings-user-management.html";
+        }, 700);
     });
-
 });

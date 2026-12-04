@@ -392,6 +392,17 @@ td.muted {
   border-top: 1px solid #e5e5e5;
 }
 
+.alert-row,
+.top-item {
+  color: inherit;
+  text-decoration: none;
+}
+
+.alert-row:hover .alert-name,
+.top-item:hover .top-name {
+  text-decoration: underline;
+}
+
 .alert-img {
   width: 88px;
   height: 82px;

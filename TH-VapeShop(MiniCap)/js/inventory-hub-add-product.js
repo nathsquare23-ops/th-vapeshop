@@ -17,11 +17,11 @@ const uploadNote = document.getElementById("uploadNote");
 
 let selectedFile = null;
 let previewURL = null;
-const draftStorageKey = "thv_productDraft";
 
 // GO BACK
 
 function returnToInventoryHub() {
+    window.Store.clearProductDraft();
     window.location.href = "../pages/inventory.html";
 }
 
@@ -162,19 +162,22 @@ nextButton.addEventListener("click", () => {
         name: document.getElementById("productName").value.trim(),
         description: document.getElementById("productDescription").value.trim(),
         variation: document.getElementById("productVariation").value || "No Variation",
-        brand: document.getElementById("productBrand").value,
+        brand: document.getElementById("productBrand").value || "",
         category: document.getElementById("productCategory").value || "Other",
         imageName: selectedFile ? selectedFile.name : ""
     };
 
-    sessionStorage.setItem(draftStorageKey, JSON.stringify(draft));
+    const result = window.Store.saveProductDraft(draft);
+    if (!result.ok) {
+        window.alert(result.error);
+        return;
+    }
     window.location.href = "../pages/inventory-hub-add-product-pricing.html";
 });
 
 // Restore the first step if the user goes back from pricing.
-const savedDraft = sessionStorage.getItem(draftStorageKey);
-if (savedDraft) {
-    const draft = JSON.parse(savedDraft);
+const draft = window.Store.getProductDraft();
+if (draft) {
     document.getElementById("productName").value = draft.name || "";
     document.getElementById("productDescription").value = draft.description || "";
     document.getElementById("productVariation").value = draft.variation || "";

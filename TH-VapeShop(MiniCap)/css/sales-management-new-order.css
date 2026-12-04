@@ -425,6 +425,11 @@ body {
     object-fit: contain;
 }
 
+.product-image .product-placeholder {
+    color: var(--muted-color);
+    font-size: 11px;
+}
+
 .product-category {
     color: var(--muted-color);
     font-size: 12px;
@@ -444,6 +449,10 @@ body {
     margin-top: 1px;
     color: var(--muted-color);
     font-size: 11px;
+}
+
+.product-stock.out-of-stock {
+    color: #ce373a;
 }
 
 .product-card-bottom {

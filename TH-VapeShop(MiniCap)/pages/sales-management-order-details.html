@@ -6,8 +6,9 @@
     <title>Order Details | TH Vapeshop</title>
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/sales-management-order-details.css">
+    <script src="../js/store.js"></script>
     <script src="../js/fit-screen.js" defer></script>
-    <script src="../js/app.js" defer></script>
+<script src="../js/app.js" defer></script>
 </head>
 <body>
     <main class="main-content order-details-main">
@@ -15,11 +16,11 @@
 
         <div class="order-not-found" id="orderNotFound" hidden>
             <h1>Order not found</h1>
-            <p>We couldn't find that order. Return to Completed Orders to choose another one.</p>
-            <a href="sales-management-completed-orders.html">Back to Completed Orders</a>
+            <p>We couldn't find that order. Return to Sales Management to choose another one.</p>
+            <a href="sales-management.html">Back to Sales Management</a>
         </div>
 
-        <div class="order-details-content" id="orderDetailsContent">
+        <div class="order-details-content" id="orderDetailsContent" hidden>
             <div class="order-details-layout">
                 <section class="order-items-column" aria-labelledby="orderDetailsHeading">
                     <header class="order-page-heading">

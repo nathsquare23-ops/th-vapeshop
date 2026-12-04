@@ -329,32 +329,8 @@ body {
     color: #555;
 }
 
-.frequency-row {
-    margin-top: 14px;
-}
-
-.frequency-select {
-    width: 86px;
-    height: 30px;
-    padding: 0 8px;
-    border: none;
-    border-radius: 20px;
-    background: #619d5d;
-    color: white;
-    font-family: 'Inter', sans-serif;
-    font-size: 14px;
-    text-align: center;
-    cursor: pointer;
-    outline: none;
-}
-
-.frequency-select option {
-    background: white;
-    color: #222;
-}
-
 .last-backup-row {
-    margin-top: 14px;
+    margin-top: 4px;
 }
 
 .backup-date {
@@ -363,39 +339,22 @@ body {
     white-space: nowrap;
 }
 
-.backup-notice {
-    min-height: 78px;
-    margin-top: 28px;
-    padding: 15px 14px;
-    border-radius: 8px;
-    background: rgba(20, 95, 245, 0.13);
-    display: flex;
-    align-items: center;
-    gap: 12px;
+.database-counts {
+    margin-top: 24px;
+    border-top: 1px solid #e3e5e9;
 }
 
-.notice-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    color: #145ff5;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 22px;
+.database-counts .setting-row {
+    min-height: 52px;
+    border-bottom: 1px solid #e3e5e9;
+}
+
+.count-value {
+    min-width: 40px;
+    color: #5d5fef;
+    font-size: 18px;
     font-weight: 600;
-}
-
-.backup-notice strong {
-    font-family: 'Inter', sans-serif;
-    font-size: 17px;
-    font-weight: 500;
-}
-
-.backup-notice p {
-    margin-top: 2px;
-    font-size: 13px;
-    color: #555;
+    text-align: right;
 }
 
 /* MANUAL BACKUP */
@@ -544,6 +503,30 @@ body {
     background: #c0392b;
     border: 1px solid #c0392b;
     color: white;
+}
+
+.modal-error,
+.data-management-error {
+    color: #a70000;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.modal-error {
+    margin-top: 14px !important;
+}
+
+.data-management-error {
+    position: fixed;
+    left: 50%;
+    bottom: 86px;
+    z-index: 31;
+    width: min(520px, calc(100vw - 32px));
+    padding: 12px 16px;
+    transform: translateX(-50%);
+    border-radius: 8px;
+    background: #fff0ef;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
 }
 
 /* TOAST MESSAGE */

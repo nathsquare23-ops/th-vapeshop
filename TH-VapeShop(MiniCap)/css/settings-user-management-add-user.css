@@ -37,6 +37,26 @@
     width: 262px;
 }
 
+.add-staff-card .account-avatar {
+    display: grid;
+    place-items: center;
+    background: #e8edf5;
+    color: #2e4258;
+    font-size: 42px;
+    font-weight: 500;
+}
+
+.add-staff-card .form-message {
+    margin-top: 20px;
+    color: #b42318;
+    text-align: center;
+    font-size: 15px;
+}
+
+.add-staff-card .form-message.success {
+    color: #067647;
+}
+
 @media (max-width: 760px) {
     .add-staff-page-content {
         padding: 18px 14px 24px;

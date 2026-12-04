@@ -8,8 +8,9 @@
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/settings-edit-staff.css">
     <link rel="stylesheet" href="../css/settings-user-management-add-user.css">
+    <script src="../js/store.js"></script>
     <script src="../js/fit-screen.js" defer></script>
-    <script src="../js/app.js" defer></script>
+<script src="../js/app.js" defer></script>
 </head>
 <body>
     <main class="main-content">
@@ -19,11 +20,7 @@
                 <a href="../pages/settings-user-management.html" class="back-button">Go back</a>
 
                 <div class="account-header staff-profile-header">
-                    <img
-                        src="../assets/avatar.jpg"
-                        alt="New staff profile"
-                        class="account-avatar"
-                    >
+                    <div class="account-avatar" aria-hidden="true">+</div>
                     <div class="account-heading">
                         <h2>Add New Staff</h2>
                         <p>Create a staff account</p>
@@ -59,16 +56,6 @@
                                 id="email"
                                 placeholder="Your Email Address"
                                 required
-                            >
-                        </div>
-
-                        <div class="form-group">
-                            <label for="oldPassword">Old Password</label>
-                            <input
-                                type="password"
-                                id="oldPassword"
-                                placeholder="Enter Old Password"
-                                autocomplete="current-password"
                             >
                         </div>
 
@@ -113,6 +100,7 @@
                         </div>
                     </div>
 
+                    <p class="form-message" id="formMessage" role="alert" aria-live="polite" hidden></p>
                     <div class="form-footer">
                         <button type="submit" class="save-button">Add Staff</button>
                     </div>
@@ -122,8 +110,6 @@
             </section>
         </section>
     </main>
-
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="../js/settings-user-management-add-user.js"></script>
 </body>

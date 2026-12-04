@@ -368,6 +368,17 @@ body {
     object-fit: cover;
 }
 
+.users-empty,
+.users-message {
+    padding: 22px 16px;
+    color: #667085;
+    font-family: 'Roboto', sans-serif;
+}
+
+.users-message:not([hidden]) {
+    color: #b42318;
+}
+
 .sort-icon {
     color: #9c9c9c;
     margin-left: 5px;

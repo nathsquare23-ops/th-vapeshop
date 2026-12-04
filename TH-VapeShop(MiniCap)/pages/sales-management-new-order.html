@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;700;800&family=Poppins:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css">
+<script src="../js/store.js"></script>
 <script src="../js/fit-screen.js" defer></script>
 <script src="../js/app.js" defer></script>
 </head>
@@ -47,31 +48,11 @@
                 </button>
             </div>
 
-            <div class="categories" id="categories">
-                <button class="category active" data-category="All Categories" type="button">
-                    All Categories
-                </button>
-
-                <button class="category" data-category="Juice" type="button">
-                    Juice
-                </button>
-
-                <button class="category" data-category="Pods" type="button">
-                    Pods
-                </button>
-
-                <button class="category" data-category="Variable Mods" type="button">
-                    Variable Mods
-                </button>
-
-                <button class="category" data-category="Cartridges" type="button">
-                    Cartridges
-                </button>
-            </div>
+            <div class="categories" id="categories"></div>
 
             <div class="catalog-heading">
                 <h1>Products</h1>
-                <span id="productCount">12 Products</span>
+                <span id="productCount">0 Products</span>
             </div>
 
             <div class="product-grid" id="productGrid"></div>
@@ -99,7 +80,7 @@
                     <div class="order-title">
                         <div>
                             <h2>Order List</h2>
-                            <p>Transaction ID: <span id="transactionId">#65565</span></p>
+                            <p>Transaction ID: <span id="transactionId">Pending</span></p>
                         </div>
                     </div>
 
@@ -107,7 +88,7 @@
 
                         <div class="field-group">
                             <label for="orderDate">Order Date</label>
-                            <input type="date" id="orderDate">
+                            <input type="date" id="orderDate" disabled>
                         </div>
 
                         <div class="customer-row">
@@ -115,9 +96,6 @@
                                 <label for="customerSelect">Customer</label>
                                 <select id="customerSelect">
                                     <option value="Walk In Customer">Walk In Customer</option>
-                                    <option value="John Doe">John Doe</option>
-                                    <option value="Jane Smith">Jane Smith</option>
-                                    <option value="Regular Customer">Regular Customer</option>
                                 </select>
                             </div>
 
@@ -135,7 +113,7 @@
                         <h2>Order Details</h2>
 
                         <div class="item-count">
-                            Items: <strong id="itemCount">0</strong>
+                            Items: <strong id="itemCount"></strong>
                         </div>
                     </div>
 
@@ -171,22 +149,7 @@
                     <div class="amount-summary">
                         <div class="amount-row">
                             <span>Subtotal</span>
-                            <strong id="subtotalAmount">₱0.00</strong>
-                        </div>
-
-                        <div class="amount-row">
-                            <span>Shipping</span>
-                            <strong>₱0.00</strong>
-                        </div>
-
-                        <div class="amount-row">
-                            <span>Tax</span>
-                            <strong>₱0.00</strong>
-                        </div>
-
-                        <div class="amount-row">
-                            <span>Coupon</span>
-                            <strong>₱0.00</strong>
+                            <strong id="subtotalAmount"></strong>
                         </div>
 
                         <div class="amount-row discount-row">
@@ -201,16 +164,15 @@
                                 id="discountInput"
                                 aria-label="Discount amount"
                                 min="0"
-                                value="0"
                                 step="0.01"
                                 hidden
                             >
-                            <strong id="discountAmount">₱0.00</strong>
+                            <strong id="discountAmount"></strong>
                         </div>
 
                         <div class="amount-row total-row">
                             <span>Grand Total</span>
-                            <strong id="totalAmount">₱0.00</strong>
+                            <strong id="totalAmount"></strong>
                         </div>
                     </div>
 

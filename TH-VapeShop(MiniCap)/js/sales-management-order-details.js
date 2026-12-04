@@ -1,170 +1,80 @@
 (function () {
-    "use strict";
+  "use strict";
 
-    const orders = [
-        {
-            id: "1",
-            customer: "Roroy Maur",
-            date: "September 11, 2001",
-            time: "3:38AM",
-            processedBy: "Roroy the Staff",
-            payment: "Cash",
-            items: [
-                {
-                    name: "Vape name example v1",
-                    specs: "0.6 ohms",
-                    price: 1000,
-                    quantity: 1,
-                    image: "../assets/vape-pod-iv-max.png"
-                }
-            ]
-        },
-        {
-            id: "2",
-            customer: "Paul Malicdem",
-            date: "September 11, 2001",
-            time: "1:38PM",
-            processedBy: "Roroy the Staff",
-            payment: "Cash",
-            items: [
-                {
-                    name: "Vape name example v2",
-                    specs: "0.6 ohms",
-                    price: 700,
-                    quantity: 5,
-                    image: "../assets/vape-pod-iv-max.png"
-                }
-            ]
-        },
-        {
-            id: "3",
-            customer: "Flux Hakaishin",
-            date: "September 12, 2001",
-            time: "4:38PM",
-            processedBy: "Roroy the Staff",
-            payment: "E-Payment",
-            items: [
-                {
-                    name: "Vape name example v1",
-                    specs: "0.6 ohms",
-                    price: 1550,
-                    quantity: 1,
-                    image: "../assets/vape-pod-iv-max.png"
-                },
-                {
-                    name: "Vape name example v3",
-                    specs: "0.6 ohms",
-                    price: 330,
-                    quantity: 2,
-                    image: "../assets/vape-pod-iv-max.png"
-                }
-            ]
-        },
-        {
-            id: "4",
-            customer: "Nathaniel Obis",
-            date: "September 12, 2001",
-            time: "7:10PM",
-            processedBy: "Roroy the Staff",
-            payment: "E-Payment",
-            items: [
-                {
-                    name: "Vape name example v4",
-                    specs: "0.6 ohms",
-                    price: 550,
-                    quantity: 1,
-                    image: "../assets/vape-pod-iv-max.png"
-                }
-            ]
-        },
-        {
-            id: "5",
-            customer: "Roy Malicdem",
-            date: "September 13, 2001",
-            time: "9:38PM",
-            processedBy: "Roroy the Staff",
-            payment: "E-Payment",
-            items: [
-                {
-                    name: "Vape name example v5",
-                    specs: "0.6 ohms",
-                    price: 440,
-                    quantity: 2,
-                    image: "../assets/vape-pod-iv-max.png"
-                }
-            ]
-        }
-    ];
+  const params = new URLSearchParams(window.location.search);
+  const orderId = params.get("id");
+  const order = orderId ? Store.getOrders().find(function (entry) {
+    return entry && String(entry.id) === String(orderId);
+  }) || null : null;
+  const details = document.getElementById("orderDetailsContent");
+  const notFound = document.getElementById("orderNotFound");
+  const formatMoney = function (value) {
+    return "₱" + Number(value || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  const formatDate = function (value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
+  };
+  const formatTime = function (value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" });
+  };
 
-    const goBackButton = document.getElementById("goBackButton");
-    const orderId = new URLSearchParams(window.location.search).get("id");
-    const order = orders.find(function (item) {
-        return item.id === orderId;
-    });
+  document.getElementById("goBackButton").addEventListener("click", function () {
+    if (window.history.length > 1) window.history.back();
+    else window.location.href = "sales-management-completed-orders.html";
+  });
 
-    goBackButton.addEventListener("click", function () {
-        window.history.back();
-    });
+  if (!order) {
+    details.hidden = true;
+    notFound.hidden = false;
+    return;
+  }
 
-    if (!order) {
-        document.getElementById("orderDetailsContent").hidden = true;
-        document.getElementById("orderNotFound").hidden = false;
-        return;
-    }
+  document.getElementById("customerName").textContent = order.customer || "—";
+  document.getElementById("orderDetailsHeading").textContent = "Order Details · " + order.id;
+  document.getElementById("transactionDate").textContent = formatDate(order.createdAt);
+  document.getElementById("transactionTime").textContent = formatTime(order.createdAt);
+  document.getElementById("processedBy").textContent = order.processedBy || "—";
+  document.getElementById("paymentMethod").textContent = order.payment || "—";
 
-    document.getElementById("customerName").textContent = order.customer;
-    document.getElementById("transactionDate").textContent = order.date;
-    document.getElementById("transactionTime").textContent = order.time;
-    document.getElementById("processedBy").textContent = order.processedBy;
-    document.getElementById("paymentMethod").textContent = order.payment;
+  const itemsContainer = document.getElementById("purchasedItems");
+  let total = 0;
+  (Array.isArray(order.items) ? order.items : []).forEach(function (item) {
+    if (!item || typeof item !== "object") return;
+    const quantity = Number(item.quantity) || 0;
+    const unitPrice = Number(item.unitPrice) || 0;
+    total += quantity * unitPrice;
+    const product = Store.getProduct(item.productId);
 
-    const currencyFormat = new Intl.NumberFormat("en-PH", {
-        style: "currency",
-        currency: "PHP",
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    });
-    const totalFormat = new Intl.NumberFormat("en-PH", {
-        style: "currency",
-        currency: "PHP",
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2
-    });
-    const itemsContainer = document.getElementById("purchasedItems");
+    const itemElement = document.createElement("article");
+    itemElement.className = "product-item";
+    const image = document.createElement("img");
+    image.className = "product-image";
+    image.src = product && product.image ? product.image : "../assets/logo-small.png";
+    image.alt = "";
+    image.addEventListener("error", function () {
+      image.src = "../assets/logo-small.png";
+    }, { once: true });
 
-    order.items.forEach(function (item) {
-        const itemElement = document.createElement("article");
-        itemElement.className = "product-item";
+    const information = document.createElement("div");
+    information.className = "product-information";
+    const name = document.createElement("h2");
+    name.textContent = item.name || (product && product.name) || "Product";
+    const description = document.createElement("p");
+    description.textContent = product ? (product.variation || product.category || product.description || "") : "";
+    information.append(name, description);
 
-        const image = document.createElement("img");
-        image.className = "product-image";
-        image.src = item.image;
-        image.alt = item.name;
+    const price = document.createElement("div");
+    price.className = "product-price";
+    const amount = document.createElement("h2");
+    amount.textContent = formatMoney(unitPrice);
+    const quantityText = document.createElement("p");
+    quantityText.textContent = "Qty. " + quantity;
+    price.append(amount, quantityText);
 
-        const information = document.createElement("div");
-        information.className = "product-information";
-
-        const name = document.createElement("h2");
-        name.textContent = item.name;
-        const specs = document.createElement("p");
-        specs.textContent = item.specs;
-        information.append(name, specs);
-
-        const price = document.createElement("div");
-        price.className = "product-price";
-
-        const amount = document.createElement("h2");
-        amount.textContent = currencyFormat.format(item.price);
-        const quantity = document.createElement("p");
-        quantity.textContent = "Qty. " + item.quantity;
-        price.append(amount, quantity);
-
-        itemElement.append(image, information, price);
-        itemsContainer.appendChild(itemElement);
-    });
-
-    const total = order.items.reduce(function (sum, item) {
-        return sum + item.price * item.quantity;
-    }, 0);
-    document.getElementById("orderTotal").textContent = totalFormat.format(total);
+    itemElement.append(image, information, price);
+    itemsContainer.appendChild(itemElement);
+  });
+  document.getElementById("orderTotal").textContent = formatMoney(Number.isFinite(Number(order.total)) ? order.total : total);
 }());

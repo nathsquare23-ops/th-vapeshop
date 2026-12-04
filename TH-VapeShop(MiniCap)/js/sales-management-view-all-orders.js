@@ -1,248 +1,106 @@
+(function () {
+  "use strict";
 
-const orders = [
-    {
-        number: "01",
-        customer: "Roroy Maur",
-        date: "September 11, 2001",
-        time: "5:29 PM",
-        status: "in-process",
-        subtotal: "₱7,300.60",
-        products: [
-            { quantity: "01", name: "Vape Pod Pro Max XS V ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro XS III ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro XS V ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro Max VII ETC", price: "₱1,000" }
-        ]
-    },
-    {
-        number: "02",
-        customer: "Paul Villanueva",
-        date: "September 11, 2001",
-        time: "3:29 AM",
-        status: "in-process",
-        subtotal: "₱3,000",
-        products: [
-            { quantity: "01", name: "Vape Pod Pro Max XS V ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro XS III ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro XS V ETC", price: "₱1,000" }
-        ]
-    },
-    {
-        number: "03",
-        customer: "Kris Johnny",
-        date: "September 11, 2001",
-        time: "7:29 PM",
-        status: "completed",
-        subtotal: "₱2,000",
-        products: [
-            { quantity: "01", name: "Vape Pod Pro Max XS V ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro XS III ETC", price: "₱1,000" }
-        ]
-    },
-    {
-        number: "04",
-        customer: "Paul Villanueva",
-        date: "September 11, 2001",
-        time: "3:29 AM",
-        status: "in-process",
-        subtotal: "₱7,300.60",
-        products: [
-            { quantity: "01", name: "Vape Pod Pro Max XS V ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro XS III ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro XS V ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro Max VII ETC", price: "₱1,000" }
-        ]
-    },
-    {
-        number: "05",
-        customer: "Roroy Maur",
-        date: "September 11, 2001",
-        time: "5:29 PM",
-        status: "in-process",
-        subtotal: "₱7,300.60",
-        products: [
-            { quantity: "01", name: "Vape Pod Pro Max XS V ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro XS III ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro XS V ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro Max VII ETC", price: "₱1,000" }
-        ]
-    },
-    {
-        number: "06",
-        customer: "Richi Maur",
-        date: "September 11, 2001",
-        time: "2:29 PM",
-        status: "completed",
-        subtotal: "₱1,000",
-        products: [
-            { quantity: "01", name: "Vape Pod Pro Max XS V ETC", price: "₱1,000" }
-        ]
-    },
-    {
-        number: "07",
-        customer: "Kris Johnny",
-        date: "September 11, 2001",
-        time: "7:29 PM",
-        status: "completed",
-        subtotal: "₱2,000",
-        products: [
-            { quantity: "01", name: "Vape Pod Pro Max XS V ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro XS III ETC", price: "₱1,000" }
-        ]
-    },
-    {
-        number: "08",
-        customer: "Roroy Maur",
-        date: "September 11, 2001",
-        time: "5:29 PM",
-        status: "in-process",
-        subtotal: "₱7,300.60",
-        products: [
-            { quantity: "01", name: "Vape Pod Pro Max XS V ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro XS III ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro XS V ETC", price: "₱1,000" },
-            { quantity: "01", name: "Vape Pod Pro Max VII ETC", price: "₱1,000" }
-        ]
-    }
-];
+  const ordersGrid = document.getElementById("ordersGrid");
+  const categoryTabs = Array.from(document.querySelectorAll(".category-tab"));
+  const escapeHtml = function (value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
+    });
+  };
+  const formatMoney = function (value) {
+    return "₱" + Number(value || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  const formatDate = function (value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" });
+  };
+  const formatTime = function (value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" });
+  };
+  const getTotal = function (order) {
+    if (Number.isFinite(Number(order.total))) return Number(order.total);
+    const items = Array.isArray(order.items) ? order.items : [];
+    return items.reduce(function (sum, item) {
+      return sum + Number(item.quantity || 0) * Number(item.unitPrice || 0);
+    }, 0);
+  };
+  let activeFilter = "all";
 
-const ordersGrid = document.getElementById("ordersGrid");
-const categoryTabs = document.querySelectorAll(".category-tab");
-
-// GENERATE ORDER CARDS
-
-function renderOrders(filter = "all") {
-
-    ordersGrid.innerHTML = "";
-
-    const filteredOrders = orders.filter(order => {
-        return filter === "all" || order.status === filter;
+  function renderOrders() {
+    const orders = Store.getOrders().slice().sort(function (left, right) {
+      return new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime();
+    }).filter(function (order) {
+      return activeFilter === "all" || String(order.status || "").toLowerCase() === activeFilter;
     });
 
-    if (filteredOrders.length === 0) {
-        ordersGrid.innerHTML = `
-            <div class="empty-state">
-                No orders found.
-            </div>
-        `;
-        return;
+    if (!orders.length) {
+      ordersGrid.innerHTML = Store.getOrders().length
+        ? '<div class="empty-state">No orders match this status.</div>'
+        : '<div class="empty-state">No orders yet. <a href="sales-management-new-order.html">Click New Order to create one.</a></div>';
+      return;
     }
 
-    filteredOrders.forEach(order => {
+    ordersGrid.innerHTML = orders.map(function (order) {
+      const items = Array.isArray(order.items) ? order.items : [];
+      const status = String(order.status || "In-Process").toLowerCase() === "completed" ? "completed" : "in-process";
+      const itemMarkup = items.slice(0, 4).map(function (item) {
+        return '<div class="product-row"><span class="product-quantity">' + escapeHtml(item.quantity) +
+          '</span><span class="product-name">' + escapeHtml(item.name) + '</span><span class="product-price">' +
+          formatMoney(Number(item.unitPrice || 0) * Number(item.quantity || 0)) + '</span></div>';
+      }).join("");
 
-        const statusText =
-            order.status === "completed"
-                ? "Completed"
-                : "In-Process";
+      return '<article class="order-card"><div class="order-header">' +
+        '<div class="order-number" title="' + escapeHtml(order.id) + '">' + escapeHtml(String(order.id).slice(-2)) + '</div>' +
+        '<div class="order-customer"><h3>' + escapeHtml(order.customer || "—") + '</h3></div>' +
+        '<span class="order-status ' + status + '">' + (status === "completed" ? "Completed" : "In-Process") + '</span></div>' +
+        '<div class="order-datetime"><span>' + escapeHtml(formatDate(order.createdAt)) + '</span><span>' +
+        escapeHtml(formatTime(order.createdAt)) + '</span></div>' +
+        '<div class="product-heading"><span>Qty</span><span>Items</span><span>Price</span></div>' +
+        '<div class="product-list">' + (itemMarkup || '<div class="product-row"><span></span><span class="product-name">No items</span><span></span></div>') +
+        (items.length > 4 ? '<div class="product-more">+' + (items.length - 4) + ' more</div>' : "") + '</div>' +
+        '<div class="order-subtotal"><span>Subtotal</span><span class="subtotal-amount">' + formatMoney(getTotal(order)) + '</span></div>' +
+        '<div class="order-actions"><button class="action-button delete-button" type="button" title="Delete Order" data-action="delete" data-id="' +
+        escapeHtml(order.id) + '">×</button><button class="action-button edit-button" type="button" title="View Order" data-action="view" data-id="' +
+        escapeHtml(order.id) + '">⌕</button>' +
+        (status === "completed" ? "" : '<button class="complete-button" type="button" data-action="complete" data-id="' +
+          escapeHtml(order.id) + '">Complete Order</button>') + '</div></article>';
+    }).join("");
+  }
 
-        const productsHTML = order.products.map(product => `
-            <div class="product-row">
-                <span class="product-quantity">${product.quantity}</span>
-                <span class="product-name">${product.name}</span>
-                <span class="product-price">${product.price}</span>
-            </div>
-        `).join("");
-
-        const card = document.createElement("div");
-        card.className = "order-card";
-
-        card.innerHTML = `
-            <div class="order-header">
-
-                <div class="order-number">
-                    ${order.number}
-                </div>
-
-                <div class="order-customer">
-                    <h3>${order.customer}</h3>
-                </div>
-
-                <span class="order-status ${order.status}">
-                    ${statusText}
-                </span>
-
-            </div>
-
-            <div class="order-datetime">
-                <span>${order.date}</span>
-                <span>${order.time}</span>
-            </div>
-
-            <div class="product-heading">
-                <span>Qty</span>
-                <span>Items</span>
-                <span>Price</span>
-            </div>
-
-            <div class="product-list">
-                ${productsHTML}
-            </div>
-
-            ${order.products.length > 2 ? `
-                <div class="product-more">....................</div>
-            ` : ""}
-
-            <div class="order-subtotal">
-                <span>SubTotal</span>
-                <span class="subtotal-amount">${order.subtotal}</span>
-            </div>
-
-            <div class="order-actions">
-
-                <button class="action-button delete-button"
-                    type="button" title="Delete Order">
-                    <span>♲</span>
-                </button>
-
-                <button class="action-button edit-button"
-                    type="button" title="Edit Order">
-                    <span>✎</span>
-                </button>
-
-                ${order.status === "in-process" ? `
-                    <button class="complete-button" type="button">
-                        Complete Order
-                    </button>
-                ` : ""}
-
-            </div>
-        `;
-
-        ordersGrid.appendChild(card);
+  categoryTabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      categoryTabs.forEach(function (item) { item.classList.remove("active"); });
+      tab.classList.add("active");
+      activeFilter = tab.dataset.filter || "all";
+      renderOrders();
     });
-}
+  });
 
-// CATEGORY FILTERS
-
-categoryTabs.forEach(tab => {
-
-    tab.addEventListener("click", () => {
-
-        categoryTabs.forEach(item => {
-            item.classList.remove("active");
-        });
-
-        tab.classList.add("active");
-
-        const selectedFilter = tab.dataset.filter;
-
-        renderOrders(selectedFilter);
-    });
-
-});
-
-// GO BACK BUTTON
-
-function goBack() {
-
-    if (window.history.length > 1) {
-        window.history.back();
-    } else {
-        window.location.href = "../pages/sales-management.html";
+  ordersGrid.addEventListener("click", function (event) {
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
+    const id = button.getAttribute("data-id");
+    const action = button.getAttribute("data-action");
+    if (action === "view") {
+      window.location.href = "sales-management-order-details.html?id=" + encodeURIComponent(id);
+    } else if (action === "complete") {
+      if (!window.confirm("Mark this order as Completed?")) return;
+      const result = Store.updateOrderStatus(id, "Completed");
+      if (!result.ok) window.alert(result.error);
+      else renderOrders();
+    } else if (action === "delete") {
+      if (!window.confirm("Delete this order and restore its stock?")) return;
+      const result = Store.deleteOrder(id);
+      if (!result.ok) window.alert(result.error);
+      else renderOrders();
     }
+  });
 
-}
-
-// INITIAL DISPLAY
-
-renderOrders("all");
+  window.goBack = function () {
+    if (window.history.length > 1) window.history.back();
+    else window.location.href = "sales-management.html";
+  };
+  renderOrders();
+}());
