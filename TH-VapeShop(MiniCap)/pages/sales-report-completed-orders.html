@@ -21,53 +21,76 @@
     <main class="main-content">
 
         <a href="../pages/sales-report.html" class="back-button">
-            Go back
+            Back
         </a>
 
         <section class="orders-container">
 
             <div class="orders-header">
-                <h1>Completed Orders</h1>
+                <div class="orders-title">
+                    <h1>Completed Orders</h1>
+                    <p>All completed transactions</p>
+                </div>
 
                 <div class="header-actions">
                     <button class="action-button date-range-button" id="dateRangeButton" type="button">
-                        <span aria-hidden="true">▣</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <rect x="3.5" y="5" width="17" height="16" rx="2"></rect>
+                            <path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17"></path>
+                        </svg>
                         <span id="dateRangeLabel">Date Range</span>
                     </button>
-                    <button class="action-button sort-button" id="sortButton">
-                        <span>☷</span>
+                    <button class="action-button sort-button" id="sortButton" type="button" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M4 6h16M7 12h10M10 18h4"></path>
+                        </svg>
                         Sort
                     </button>
                 </div>
             </div>
 
+            <div class="summary-cards orders-summary" aria-label="Completed order totals">
+                <article class="summary-card">
+                    <p>Total Completed Orders</p>
+                    <strong id="completedOrdersCount"></strong>
+                </article>
+                <article class="summary-card">
+                    <p>Total Items Sold</p>
+                    <strong id="completedItemsSold"></strong>
+                </article>
+                <article class="summary-card">
+                    <p>Total Sales</p>
+                    <strong id="completedSalesTotal"></strong>
+                </article>
+            </div>
+
             <div class="table-wrapper">
-                <table class="orders-table">
+                <table class="orders-table" aria-label="Completed orders">
                     <thead>
                         <tr>
-                            <th>Customer</th>
-                            <th>Amount</th>
-                            <th>Qty</th>
-                            <th>Payment Method</th>
-                            <th>Order Date and Time</th>
-                            <th></th>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Amount</th>
+                            <th scope="col">Qty</th>
+                            <th scope="col">Payment Method</th>
+                            <th scope="col">Order Date and Time</th>
+                            <th scope="col">Action</th>
                         </tr>
                     </thead>
 
                     <tbody id="ordersTableBody"></tbody>
                 </table>
-                <div id="emptyMessage" class="empty-message" hidden>No completed orders yet.</div>
+                <div id="emptyMessage" class="empty-message" role="status" aria-live="polite" hidden>No completed orders yet.</div>
             </div>
 
             <div class="pagination">
-                <button class="pagination-button" id="previousButton">Previous</button>
+                <button class="pagination-button" id="previousButton" type="button">Previous</button>
 
                 <span class="page-indicator">
                     Page <strong id="currentPage"></strong> of
                     <strong id="totalPages"></strong>
                 </span>
 
-                <button class="pagination-button" id="nextButton">Next</button>
+                <button class="pagination-button" id="nextButton" type="button">Next</button>
             </div>
 
         </section>

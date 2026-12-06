@@ -5,34 +5,35 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Add Product Pricing | TH Vapeshop</title>
-    <link rel="stylesheet" href="../css/inventory-hub-add-product-pricing.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css">
-<script src="../js/store.js"></script>
-<script src="../js/fit-screen.js" defer></script>
-<script src="../js/app.js" defer></script>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/inventory-hub-add-product-pricing.css">
+    <script src="../js/store.js"></script>
+    <script src="../js/fit-screen.js" defer></script>
+    <script src="../js/app.js" defer></script>
 </head>
 <body>
 
-    
-
     <main class="main-content">
-        
 
         <section class="page-content">
 
-            <button class="back-button" id="goBackTop">Go back</button>
+            <button class="back-button" id="goBackTop">Back</button>
 
             <div class="stepper">
                 <div class="step completed">
-                    <span class="step-number">1</span>
+                    <span class="step-number">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="m5 12 4 4L19 6"></path>
+                        </svg>
+                    </span>
                     <div class="step-text">
                         <span class="step-title">Basic Info</span>
                         <span class="step-description">Product Details and Media</span>
                     </div>
                 </div>
 
-                <div class="step-line"></div>
+                <div class="step-line completed-line"></div>
 
                 <div class="step active">
                     <span class="step-number">2</span>
@@ -47,38 +48,40 @@
                 <div class="form-panel">
 
                     <div class="panel-heading">
-                        <h2>Pricing</h2>
+                        <p class="section-kicker">Pricing and Stock</p>
+                        <h2>Pricing Information</h2>
+                        <p class="section-description">Enter the pricing details about your product</p>
                     </div>
 
                     <section class="form-section">
-                        <h3>Pricing Information</h3>
-                        <p class="section-description">Enter the pricing details about your product</p>
-
                         <div class="field-heading">
-                            <label>Base Price <span class="required">*</span></label>
+                            <label for="productPrice">Product Price <span class="required">*</span></label>
                         </div>
 
-                        <div id="pricingRows">
+                        <div id="pricingRows" class="numeric-field">
                             <div class="dynamic-row price-row">
-                                <span class="row-symbol">−</span>
-                                <input type="number" class="price-input" placeholder="Enter base price of the product" min="0" step="0.01">
-                                <button type="button" class="add-row" data-target="pricingRows" aria-label="Add price">+</button>
+                                <button type="button" class="step-button" data-target="pricingRows" data-step="-1" aria-label="Decrease product price">−</button>
+                                <input type="number" id="productPrice" class="price-input" placeholder="Enter product price" min="0" step="0.01" aria-describedby="productPriceError">
+                                <button type="button" class="step-button" data-target="pricingRows" data-step="1" aria-label="Increase product price">+</button>
                             </div>
+                            <small class="field-error" id="productPriceError" aria-live="polite"></small>
                         </div>
                     </section>
 
                     <div class="section-divider"></div>
 
                     <section class="form-section stock-section">
-                        <h3>Stock Quantity</h3>
-                        <p class="section-description">Enter the stock details about your product</p>
+                        <div class="field-heading">
+                            <label for="stockQuantity">Stock Quantity <span class="required">*</span></label>
+                        </div>
 
-                        <div id="stockRows">
+                        <div id="stockRows" class="numeric-field">
                             <div class="dynamic-row stock-row">
-                                <span class="row-symbol">−</span>
-                                <input type="number" class="stock-input" placeholder="Enter stock quantity" min="0" step="1">
-                                <button type="button" class="add-row" data-target="stockRows" aria-label="Add stock field">+</button>
+                                <button type="button" class="step-button" data-target="stockRows" data-step="-1" aria-label="Decrease stock quantity">−</button>
+                                <input type="number" id="stockQuantity" class="stock-input" placeholder="Enter stock quantity" min="0" step="1" aria-describedby="stockQuantityError">
+                                <button type="button" class="step-button" data-target="stockRows" data-step="1" aria-label="Increase stock quantity">+</button>
                             </div>
+                            <small class="field-error" id="stockQuantityError" aria-live="polite"></small>
                         </div>
                     </section>
 
@@ -86,9 +89,12 @@
 
                     <section class="form-section alert-section">
                         <h3>Stock Alert Indicator</h3>
-                        <div class="dynamic-row threshold-row">
-                            <span class="info-icon">ⓘ</span>
-                            <input type="number" id="lowStockThreshold" placeholder="Enter low-stock threshold" min="0" step="1">
+                        <div class="numeric-field threshold-field">
+                            <div class="dynamic-row threshold-row">
+                                <span class="info-icon">ⓘ</span>
+                                <input type="number" id="lowStockThreshold" placeholder="Enter low-stock threshold" min="0" step="1" aria-describedby="lowStockThresholdError">
+                            </div>
+                            <small class="field-error" id="lowStockThresholdError" aria-live="polite"></small>
                         </div>
 
                         <p class="helper-text">
@@ -98,22 +104,23 @@
                     </section>
 
                 </div>
+
+                <p id="productSaveMessage" role="alert" aria-live="polite" style="color:#b91c1c;"></p>
+
+                <footer class="page-actions">
+                    <button class="action-button previous-button" id="previousButton">
+                        Previous
+                    </button>
+                    <button class="action-button add-product-button" id="addProductButton">
+                        Add Product
+                    </button>
+                </footer>
             </section>
-
-            <p id="productSaveMessage" role="alert" aria-live="polite" style="color:#b91c1c;"></p>
-
-            <footer class="page-actions">
-                <button class="action-button previous-button" id="previousButton">
-                    Previous
-                </button>
-                <button class="action-button add-product-button" id="addProductButton">
-                    Add Product
-                </button>
-            </footer>
 
         </section>
     </main>
 
+    <script src="../js/numeric-field-validation.js"></script>
     <script src="../js/inventory-hub-add-product-pricing.js"></script>
 </body>
 </html>

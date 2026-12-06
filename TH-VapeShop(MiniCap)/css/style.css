@@ -1,6 +1,5 @@
 /* Shared layout and responsive styles for every signed-in page. */
 :root {
-  --design-width: 2048px;
   --brand-blue: #5d5fef;
   --brand-blue-dark: #5d5fef;
   --ink: #1d2735;
@@ -8,10 +7,31 @@
   --page-bg: #edf2f6;
   --panel-bg: #ffffff;
   --line: #e4e9f0;
-  --sidebar-width: 325px;
+  --sidebar-width: 260px;
+  --content-max-width: 1800px;
   --topbar-height: 98px;
+  --fs-xs: 0.875rem;
+  --fs-sm: 0.9375rem;
+  --fs-base: 1rem;
+  --fs-md: 1.125rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: 2rem;
   font-family: Inter, Arial, sans-serif;
   color: var(--ink);
+}
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hiA.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@view-transition {
+  navigation: auto;
 }
 
 *,
@@ -21,26 +41,31 @@
 }
 
 html {
-  width: var(--design-width);
-  min-width: var(--design-width);
-  max-width: var(--design-width);
-  min-height: 100%;
+  width: 100%;
+  min-height: 100vh;
+  box-sizing: border-box;
+  font-size: 16px;
   overflow-x: hidden;
+  background-color: var(--page-bg);
 }
 
 body {
-  width: var(--design-width);
-  min-width: var(--design-width);
-  max-width: var(--design-width);
+  width: 100%;
+  min-height: 100vh;
+  box-sizing: border-box;
+  font-size: var(--fs-base);
   overflow-x: hidden;
   line-height: 1.4;
+  background-color: var(--page-bg);
 }
 
 body.app-view {
-  width: var(--design-width) !important;
-  min-width: var(--design-width) !important;
-  max-width: var(--design-width) !important;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   min-height: 100vh;
+  font-size: var(--fs-base);
   height: auto !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -101,9 +126,10 @@ body.app-view textarea:focus-visible {
   inset: 0 auto 0 0;
   display: flex;
   width: var(--sidebar-width);
+  height: 100vh;
   flex-direction: column;
   overflow-y: auto;
-  padding: 24px 33px 28px;
+  padding: 22px 22px 28px;
   background: #242424;
   color: #ffffff;
   font-family: Inter, Arial, sans-serif;
@@ -112,49 +138,62 @@ body.app-view textarea:focus-visible {
 .app-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 90px;
-  margin: 0 0 36px;
+  gap: 8px;
+  min-height: 76px;
+  margin: 0 0 24px;
   color: #ffffff;
   font-family: Rajdhani, sans-serif;
-  font-size: 29px;
+  font-size: 1.625rem;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
 }
 
 .app-brand img {
-  width: 68px;
-  height: 68px;
-  flex: 0 0 68px;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
   object-fit: contain;
 }
 
 .app-nav {
   display: grid;
-  gap: 14px;
+  gap: 10px;
 }
 
-.app-nav a,
 .app-nav a {
   display: flex;
-  min-height: 63px;
+  min-height: 54px;
   align-items: center;
-  gap: 18px;
-  padding: 12px 18px;
+  gap: 12px;
+  padding: 10px 12px;
   border: 0;
   border-radius: 15px;
   color: #ffffff;
   font-family: Poppins, Inter, Arial, sans-serif;
-  font-size: 17px;
+  font-size: var(--fs-sm);
   line-height: 1.35;
   text-decoration: none;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
-.app-nav a:hover,
 .app-nav a:hover {
   background: #393939;
+}
+
+.app-nav a:active {
+  transform: none;
+}
+
+body.app-view .app-nav a:focus:not(:focus-visible) {
+  outline: none;
+}
+
+body.app-view .app-nav a:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.75);
+  outline-offset: 2px;
 }
 
 .app-nav a[aria-current="page"] {
@@ -162,11 +201,10 @@ body.app-view textarea:focus-visible {
   color: #ffffff;
 }
 
-.app-nav svg,
 .app-nav svg {
-  width: 25px;
-  height: 25px;
-  flex: 0 0 25px;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
@@ -178,10 +216,12 @@ body.app-view textarea:focus-visible {
   position: fixed;
   z-index: 1000;
   top: 0;
-  right: 0;
-  left: var(--sidebar-width);
+  right: auto;
+  left: max(var(--sidebar-width), calc((100vw - var(--content-max-width) + var(--sidebar-width)) / 2));
+  width: min(calc(100vw - var(--sidebar-width)), var(--content-max-width));
   display: flex;
   height: var(--topbar-height);
+  min-height: var(--topbar-height);
   align-items: center;
   justify-content: flex-end;
   gap: 30px;
@@ -247,13 +287,13 @@ body.app-view textarea:focus-visible {
 }
 
 .app-user-label strong {
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 600;
 }
 
 .app-user-label small {
   color: #a4a8f3;
-  font-size: 14px;
+  font-size: var(--fs-sm);
 }
 
 .app-dropdown {
@@ -307,7 +347,7 @@ body.app-view textarea:focus-visible {
   align-items: center;
   justify-content: space-between;
   height: 44px;
-  font-size: 18px;
+  font-size: var(--fs-md);
   border-bottom: 1px solid #edf0f3;
 }
 
@@ -319,7 +359,7 @@ body.app-view textarea:focus-visible {
   border-radius: 12px;
   background: #edf2ff;
   color: #1565d8;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 
@@ -333,7 +373,7 @@ body.app-view textarea:focus-visible {
   border-bottom: 1px solid #edf0f3;
   color: #212b36;
   text-decoration: none;
-  font-size: 14px;
+  font-size: var(--fs-sm);
 }
 
 .app-notification-row:hover,
@@ -350,7 +390,7 @@ body.app-view textarea:focus-visible {
   padding: 12px 4px 4px;
   color: #1565d8;
   text-decoration: none;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -373,7 +413,7 @@ body.app-view textarea:focus-visible {
   color: #212b36;
   text-decoration: none;
   text-align: left;
-  font-size: 14px;
+  font-size: var(--fs-sm);
 }
 
 .app-profile-panel .app-signout svg {
@@ -404,7 +444,7 @@ body.app-view textarea:focus-visible {
 
 .thui-confirm-message {
   color: #212b36;
-  font-size: 20px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 
@@ -420,12 +460,14 @@ body.app-view textarea:focus-visible {
   padding: 0 18px;
   border: 0;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 
 .thui-confirm-cancel { background: #eeeeee; color: #48505e; }
 .thui-confirm-cancel:hover { background: #e4e4e4; }
+.thui-confirm-blue { background: #1565d8; color: #fff; }
+.thui-confirm-blue:hover { background: #0f55b8; }
 .thui-confirm-green { background: #10a760; color: #fff; }
 .thui-confirm-green:hover { background: #0d8f50; }
 .thui-confirm-red { background: #e5484d; color: #fff; }
@@ -457,7 +499,7 @@ body.app-view textarea:focus-visible {
   background: #fff;
   color: #212b36;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--fs-xs);
 }
 
 .thui-sort-item:hover { background: #f3f4f6; }
@@ -466,7 +508,7 @@ body.app-view textarea:focus-visible {
 .app-user-chevron {
   align-self: flex-start;
   color: #cccccc;
-  font-size: 24px;
+  font-size: var(--fs-xl);
 }
 
 .app-menu-toggle {
@@ -481,15 +523,83 @@ body.app-view textarea:focus-visible {
 }
 
 .app-content {
-  width: calc(var(--design-width) - var(--sidebar-width));
-  min-width: calc(var(--design-width) - var(--sidebar-width));
-  max-width: calc(var(--design-width) - var(--sidebar-width));
-  min-height: var(--screen-height, 100vh);
-  margin-left: var(--sidebar-width);
-  padding: var(--topbar-height) 0 0;
+  width: min(100%, calc(var(--sidebar-width) + var(--content-max-width)));
+  min-width: 0;
+  max-width: calc(var(--sidebar-width) + var(--content-max-width));
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: var(--topbar-height) 0 0 var(--sidebar-width);
+}
+
+@supports (view-transition-name: none) {
+  .app-sidebar {
+    view-transition-name: app-sidebar;
+  }
+
+  .app-topbar {
+    view-transition-name: app-header;
+  }
+
+  .app-content {
+    view-transition-name: page-content;
+  }
+
+  ::view-transition-group(root),
+  ::view-transition-group(app-sidebar),
+  ::view-transition-group(app-header) {
+    animation-duration: 0s;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-old(app-sidebar),
+  ::view-transition-new(app-sidebar),
+  ::view-transition-old(app-header),
+  ::view-transition-new(app-header) {
+    animation: none;
+  }
+
+  ::view-transition-group(page-content) {
+    animation: none;
+  }
+
+  ::view-transition-old(page-content) {
+    animation: app-content-fade-out 120ms ease-in both;
+  }
+
+  ::view-transition-new(page-content) {
+    animation: app-content-fade-in 220ms ease-out both;
+  }
+}
+
+@supports not (view-transition-name: none) {
+  .app-content {
+    animation: app-content-fade-in 220ms ease-out both;
+  }
+}
+
+@keyframes app-content-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes app-content-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 .app-content > main,
+.app-content > .main,
 .app-content > .main-content,
 .app-content > .main-area,
 .app-content > .app-container {
@@ -499,7 +609,7 @@ body.app-view textarea:focus-visible {
   max-width: 100% !important;
   min-width: 0 !important;
   height: auto !important;
-  min-height: calc(var(--screen-height, 100vh) - var(--topbar-height) - 48px) !important;
+  min-height: 0 !important;
   margin: 0 !important;
   overflow: visible !important;
   transform: none !important;
@@ -509,6 +619,50 @@ body.app-view textarea:focus-visible {
   height: auto !important;
   min-height: 0;
   overflow: visible !important;
+}
+
+body.app-view .app-content h1 {
+  font-size: var(--fs-2xl);
+}
+
+body.app-view .app-content h2,
+body.app-view .app-content .card-title,
+body.app-view .app-content .card-head h3 {
+  font-size: var(--fs-lg);
+}
+
+body.app-view .app-content .page-heading h2 {
+  font-size: var(--fs-2xl);
+}
+
+.app-content #totalOrders,
+.app-content #completedOrders,
+.app-content #totalItemsSold,
+.app-content #totalSales {
+  font-size: var(--fs-2xl);
+}
+
+body.app-view .app-content table,
+body.app-view .app-content th,
+body.app-view .app-content td {
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+
+.app-content .stat-value,
+.app-content .stat .num,
+.app-content .total-sales-amount {
+  font-size: 2.25rem;
+}
+
+.card-title {
+  color: var(--navy, var(--ink));
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.dashboard-empty {
+  padding: 16px 28px;
 }
 
 @media (max-width: 760px) {
@@ -529,6 +683,8 @@ body.app-view textarea:focus-visible {
 
   .app-topbar {
     left: 0;
+    right: 0;
+    width: auto;
     justify-content: space-between;
     padding: 0 14px;
   }
@@ -553,7 +709,7 @@ body.app-view textarea:focus-visible {
     width: 100%;
     min-width: 0;
     max-width: none;
-    margin-left: 0;
+    margin: 0;
     padding: calc(var(--topbar-height) + 18px) 14px 0;
   }
 
@@ -563,6 +719,12 @@ body.app-view textarea:focus-visible {
 
   .app-content .content {
     grid-template-columns: minmax(0, 1fr) !important;
+    min-width: 0;
+  }
+
+  .app-content .main-content {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
     min-width: 0;
   }
 
@@ -667,11 +829,173 @@ body.app-view textarea:focus-visible {
   }
 }
 
+body.app-view .app-content [class*="table-wrapper"],
+body.app-view .app-content [class*="table-wrap"],
+body.app-view .app-content [class*="table-container"] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+body.app-view .app-content table {
+  width: 100%;
+  max-width: 100%;
+}
+
+body.app-view .app-content > * {
+  min-width: 0;
+}
+
+body.app-view .app-content .settings-options {
+  width: 100%;
+}
+
+body.app-view .app-content .add-staff-card,
+body.app-view .app-content .orders-container,
+body.app-view .app-content .products-container,
+body.app-view .app-content .account-card,
+body.app-view .app-content .form-container,
+body.app-view .app-content .product-panel,
+body.app-view .app-content .order-layout,
+body.app-view .app-content .purchased-items-card,
+body.app-view .app-content .order-information-card,
+body.app-view .app-content .add-staff-page-content {
+  min-height: 0;
+}
+
+html body.app-view {
+  height: auto !important;
+  min-height: 100vh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+html body.app-view > .app-content {
+  height: auto !important;
+  min-height: 100vh !important;
+  overflow: visible !important;
+}
+
+html body.app-view > .app-content > main.main-content,
+html body.app-view > .app-content > main.order-details-main {
+  position: relative !important;
+  inset: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+
+html body.app-view .app-content .page-content {
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  body.app-view .app-content .content,
+  body.app-view .app-content .main-content {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+  }
+
+  body.app-view .app-content .main-content > * {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+  }
+
+  body.app-view .app-content .summary-cards {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+
+  body.app-view .app-content .order-cards-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.app-view .app-content .completed-orders-toolbar {
+    grid-template-columns: minmax(0, 139px) minmax(0, 1fr);
+  }
+
+  body.app-view .app-content .completed-orders-toolbar .search-container {
+    min-width: 0;
+    max-width: none;
+  }
+
+  body.app-view .app-content .header-actions {
+    flex-wrap: wrap;
+    min-width: 0;
+    width: 100%;
+  }
+
+  body.app-view .app-content .header-actions select,
+  body.app-view .app-content .header-actions button {
+    max-width: 100%;
+  }
+
+  body.app-view .app-content .orders-header,
+  body.app-view .app-content .products-header,
+  body.app-view .app-content .orders-heading,
+  body.app-view .app-content .best-selling-heading {
+    flex-wrap: wrap;
+  }
+
+  body.app-view .app-content .orders-heading h2,
+  body.app-view .app-content .best-selling-heading h2 {
+    flex: 1 1 100%;
+    width: auto;
+    margin-right: 0;
+  }
+
+  body.app-view .app-content .orders-header .date-range-button {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 220px;
+  }
+
+  body.app-view .app-content .toolbar {
+    flex-wrap: wrap;
+  }
+
+  body.app-view .app-content .ep-body,
+  body.app-view .app-content .product-panel,
+  body.app-view .app-content .form-container,
+  body.app-view .app-content .ov-body,
+  body.app-view .app-content .order-details-layout,
+  body.app-view .app-content .order-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  body.app-view .app-content .order-details-layout > *,
+  body.app-view .app-content .order-layout > * {
+    grid-column: 1 !important;
+  }
+
+  body.app-view .app-content .history-box li {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(120px, 0.5fr);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .app-content,
+  ::view-transition-group(root),
+  ::view-transition-group(app-sidebar),
+  ::view-transition-group(app-header),
+  ::view-transition-group(page-content),
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-old(app-sidebar),
+  ::view-transition-new(app-sidebar),
+  ::view-transition-old(app-header),
+  ::view-transition-new(app-header),
+  ::view-transition-old(page-content),
+  ::view-transition-new(page-content) {
+    animation: none !important;
   }
 }

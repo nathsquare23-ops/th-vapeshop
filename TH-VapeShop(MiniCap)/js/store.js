@@ -41,7 +41,12 @@
   }
 
   function write(key, value) {
-    localStorage.setItem(key, JSON.stringify(value));
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (error) {
+      return false;
+    }
   }
 
   function uid(prefix) {
@@ -52,12 +57,18 @@
     return JSON.parse(JSON.stringify(value));
   }
 
+  function formatOrderId(id) {
+    const value = String(id == null ? "" : id);
+    const suffix = value.slice(value.lastIndexOf("-") + 1);
+    return value ? "#" + suffix.toUpperCase() : "";
+  }
+
   function getProducts() {
     return read(KEYS.products, []);
   }
 
   function saveProducts(products) {
-    write(KEYS.products, products);
+    return write(KEYS.products, products);
   }
 
   function getProduct(id) {
@@ -91,13 +102,14 @@
       cost: Number(data.cost) || 0,
       stock: Number(data.stock) || 0,
       lowStockThreshold: data.lowStockThreshold === undefined ? 10 : (Number(data.lowStockThreshold) || 0),
+      image: typeof data.image === "string" && data.image.trim() ? data.image : "../assets/logo-small.png",
       createdAt: now,
       updatedAt: now
     };
     if (!product.name || !product.category) return { ok: false, error: "Product name and category are required." };
     const products = getProducts();
     products.push(product);
-    saveProducts(products);
+    if (!saveProducts(products)) return { ok: false, error: "Image storage is full. Please choose a smaller image." };
     addActivity({ type: "product", productId: product.id, productName: product.name, text: "Added product " + product.name });
     return { ok: true, product: clone(product) };
   }
@@ -113,8 +125,13 @@
     ["price", "cost", "stock", "lowStockThreshold"].forEach(function (key) {
       if (changes[key] !== undefined) products[index][key] = Number(changes[key]) || 0;
     });
+    if (changes.image !== undefined) {
+      products[index].image = typeof changes.image === "string" && changes.image.trim()
+        ? changes.image
+        : "../assets/logo-small.png";
+    }
     products[index].updatedAt = new Date().toISOString();
-    saveProducts(products);
+    if (!saveProducts(products)) return { ok: false, error: "Image storage is full. Please choose a smaller image." };
     addActivity({ type: "product", productId: products[index].id, productName: products[index].name, text: "Updated product " + products[index].name });
     return { ok: true, product: clone(products[index]) };
   }
@@ -212,7 +229,7 @@
     const orders = getOrders();
     orders.push(order);
     saveOrders(orders);
-    addActivity({ type: "order", productName: order.customer, text: "Created order " + order.id });
+    addActivity({ type: "order", productName: order.customer, text: "Created order " + formatOrderId(order.id) });
     return { ok: true, order: clone(order) };
   }
 
@@ -228,7 +245,7 @@
       delete orders[index].completedAt;
     }
     saveOrders(orders);
-    addActivity({ type: "order", productName: orders[index].customer, text: "Marked order " + id + " as " + status });
+    addActivity({ type: "order", productName: orders[index].customer, text: "Marked order " + formatOrderId(id) + " as " + status });
     return { ok: true, order: clone(orders[index]) };
   }
 
@@ -247,7 +264,7 @@
     });
     saveProducts(products);
     saveOrders(orders.filter(function (item) { return String(item.id) !== String(id); }));
-    addActivity({ type: "order", productName: order.customer, text: "Deleted order " + id });
+    addActivity({ type: "order", productName: order.customer, text: "Deleted order " + formatOrderId(id) });
     return { ok: true };
   }
 
@@ -487,7 +504,9 @@
     if (!draft || typeof draft !== "object" || Array.isArray(draft)) {
       return { ok: false, error: "Product details are invalid." };
     }
-    write(KEYS.productDraft, draft);
+    if (!write(KEYS.productDraft, draft)) {
+      return { ok: false, error: "Image storage is full. Please choose a smaller image." };
+    }
     return { ok: true };
   }
 
@@ -523,6 +542,7 @@
     availability: availability,
     getOrders: getOrders,
     getOrder: getOrder,
+    formatOrderId: formatOrderId,
     createOrder: createOrder,
     updateOrderStatus: updateOrderStatus,
     deleteOrder: deleteOrder,

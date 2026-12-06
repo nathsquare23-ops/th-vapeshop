@@ -4,12 +4,33 @@ document.addEventListener("DOMContentLoaded", () => {
   const goBackTop = document.getElementById("goBackTop");
   const previousButton = document.getElementById("previousButton");
   const addProductButton = document.getElementById("addProductButton");
-
-  const pricingRows = document.getElementById("pricingRows");
-  const stockRows = document.getElementById("stockRows");
   const saveMessage = document.getElementById("productSaveMessage");
 
-  // GO BACK TO BASIC INFORMATION
+  const numericFields = [
+    {
+      input: document.getElementById("productPrice"),
+      error: document.getElementById("productPriceError"),
+      kind: "price",
+      required: true,
+      requiredMessage: "Please enter the product price."
+    },
+    {
+      input: document.getElementById("stockQuantity"),
+      error: document.getElementById("stockQuantityError"),
+      kind: "integer",
+      required: true,
+      requiredMessage: "Please enter the stock quantity."
+    },
+    {
+      input: document.getElementById("lowStockThreshold"),
+      error: document.getElementById("lowStockThresholdError"),
+      kind: "integer",
+      required: false
+    }
+  ];
+  const invalidInputs = new Set();
+  let confirmationOpen = false;
+  let saveInProgress = false;
 
   function goToPreviousPage() {
     window.location.href = previousPage;
@@ -18,103 +39,103 @@ document.addEventListener("DOMContentLoaded", () => {
   goBackTop.addEventListener("click", goToPreviousPage);
   previousButton.addEventListener("click", goToPreviousPage);
 
-  // ADD AND REMOVE PRICING AND STOCK FIELDS
-
-  document.addEventListener("click", (event) => {
-    const addButton = event.target.closest(".add-row");
-    const removeButton = event.target.closest(".remove-row");
-
-    if (addButton) {
-      const targetId = addButton.dataset.target;
-      const targetContainer = document.getElementById(targetId);
-
-      if (!targetContainer) return;
-
-      const isPricing = targetId === "pricingRows";
-      const rowClass = isPricing ? "price-row" : "stock-row";
-      const inputClass = isPricing ? "price-input" : "stock-input";
-      const placeholder = isPricing
-        ? "Enter base price of the product"
-        : "Enter stock quantity";
-
-      const newRow = document.createElement("div");
-      newRow.className = `dynamic-row ${rowClass}`;
-
-      newRow.innerHTML = `
-                <button type="button" class="remove-row" aria-label="Remove field">−</button>
-                <input
-                    type="number"
-                    class="${inputClass}"
-                    placeholder="${placeholder}"
-                    min="0"
-                    step="${isPricing ? "0.01" : "1"}"
-                >
-                <button type="button" class="add-row" data-target="${targetId}" aria-label="Add field">+</button>
-            `;
-
-      targetContainer.appendChild(newRow);
+  function getValidationError(field) {
+    const sharedError = window.NumericFieldValidation.validate(field.input.value, field.kind);
+    if (field.input.validity.badInput || sharedError === "invalid") {
+      return "Enter a valid number.";
+    }
+    if (sharedError === "negative") {
+      return "Value cannot be negative.";
+    }
+    if (sharedError === "integer") {
+      return "Enter a whole number.";
+    }
+    if (sharedError === "precision") {
+      return "Use no more than 2 decimal places.";
     }
 
-    if (removeButton) {
-      const row = removeButton.closest(".dynamic-row");
-      const container = row.parentElement;
+    return "";
+  }
 
-      if (container.children.length > 1) {
-        row.remove();
+  function handleFieldEdit(field, eventType) {
+    const validationError = getValidationError(field);
+    if (validationError) {
+      field.input.value = "0";
+      field.error.textContent = validationError;
+      invalidInputs.add(field.input);
+      return;
+    }
+
+    if (eventType === "input") {
+      invalidInputs.delete(field.input);
+      field.error.textContent = "";
+      return;
+    }
+
+    if (invalidInputs.has(field.input)) {
+      return;
+    }
+
+    field.error.textContent =
+      field.required && !field.input.value.trim() ? field.requiredMessage : "";
+  }
+
+  numericFields.forEach((field) => {
+    field.input.addEventListener("keydown", (event) => {
+      if (["-", "+", "e", "E"].includes(event.key)) {
+        event.preventDefault();
       }
-    }
+    });
+    field.input.addEventListener("paste", (event) => {
+      event.preventDefault();
+      const pasted = event.clipboardData ? event.clipboardData.getData("text") : "";
+      field.input.value = pasted;
+      field.input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    field.input.addEventListener("input", () => {
+      if (getValidationError(field)) {
+        handleFieldEdit(field, "input");
+        return;
+      }
+      if (!field.input.validity.badInput) {
+        field.input.value = window.NumericFieldValidation.sanitize(field.input.value, field.kind);
+      }
+      handleFieldEdit(field, "input");
+    });
+    field.input.addEventListener("blur", () => handleFieldEdit(field, "blur"));
   });
 
-  // ADD PRODUCT
+  document.addEventListener("click", (event) => {
+    const stepButton = event.target.closest(".step-button");
+    if (!stepButton) {
+      return;
+    }
 
-  addProductButton.addEventListener("click", () => {
-    saveMessage.textContent = "";
-    const priceInputs = document.querySelectorAll(".price-input");
-    const stockInputs = document.querySelectorAll(".stock-input");
+    const targetContainer = document.getElementById(stepButton.dataset.target);
+    const input = targetContainer && targetContainer.querySelector("input");
+    if (!input) {
+      return;
+    }
+
+    const currentValue = Number(input.value);
+    const baseValue = Number.isFinite(currentValue) && currentValue >= 0 ? currentValue : 0;
+    const nextValue = Math.max(0, baseValue + Number(stepButton.dataset.step));
+    input.value = input.classList.contains("price-input")
+      ? nextValue.toFixed(2)
+      : String(Math.round(nextValue));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+  function failSave(message) {
+    saveMessage.textContent = message;
+    saveInProgress = false;
+    addProductButton.disabled = false;
+  }
+
+  function saveProduct() {
+    const prices = Array.from(document.querySelectorAll(".price-input"));
+    const stocks = Array.from(document.querySelectorAll(".stock-input"));
     const thresholdInput = document.getElementById("lowStockThreshold");
-
-    const prices = Array.from(priceInputs);
-    const stocks = Array.from(stockInputs);
-
-    const hasEmptyPrice = prices.some((input) => input.value.trim() === "");
-    const hasEmptyStock = stocks.some((input) => input.value.trim() === "");
-
-    const hasInvalidPrice = prices.some((input) => Number(input.value) < 0);
-
-    const hasInvalidStock = stocks.some(
-      (input) =>
-        Number(input.value) < 0 || !Number.isInteger(Number(input.value)),
-    );
-
-    if (hasEmptyPrice) {
-      alert("Please enter the base price of the product.");
-      return;
-    }
-
-    if (hasEmptyStock) {
-      alert("Please enter the stock quantity.");
-      return;
-    }
-
-    if (hasInvalidPrice) {
-      alert("Please enter a valid product price.");
-      return;
-    }
-
-    if (hasInvalidStock) {
-      alert("Please enter a valid whole-number stock quantity.");
-      return;
-    }
-
-    if (
-      thresholdInput.value.trim() !== "" &&
-      (Number(thresholdInput.value) < 0 ||
-        !Number.isInteger(Number(thresholdInput.value)))
-    ) {
-      alert("Please enter a valid whole-number stock threshold.");
-      return;
-    }
-
     const pricingInformation = prices.map((input) => Number(input.value));
     const stockInformation = stocks.map((input) => Number(input.value));
     const lowStockThreshold =
@@ -123,15 +144,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const productPricingData = {
       prices: pricingInformation,
       stocks: stockInformation,
-      lowStockThreshold: lowStockThreshold,
+      lowStockThreshold: lowStockThreshold
     };
 
     const draft = window.Store.getProductDraft();
     if (!draft) {
-      saveMessage.textContent = "Product details are missing. Please complete the first step.";
+      failSave("Product details are missing. Please complete the first step.");
       return;
     }
 
+    window.Store.clearProductDraft();
     const result = window.Store.addProduct({
       name: draft.name,
       brand: draft.brand,
@@ -141,14 +163,72 @@ document.addEventListener("DOMContentLoaded", () => {
       cost: 0,
       stock: productPricingData.stocks.reduce((total, stock) => total + stock, 0),
       lowStockThreshold: productPricingData.lowStockThreshold,
+      image: draft.image || "../assets/logo-small.png"
     });
 
     if (!result.ok) {
-      saveMessage.textContent = result.error || "Could not save the product.";
+      failSave(result.error || "Could not save the product.");
       return;
     }
 
     window.Store.clearProductDraft();
-    window.location.href = "../pages/inventory.html";
+    window.location.href = "../pages/inventory.html?productAdded=1";
+  }
+
+  addProductButton.addEventListener("click", () => {
+    if (confirmationOpen || saveInProgress) {
+      return;
+    }
+
+    saveMessage.textContent = "";
+
+    let validationMessage = "";
+    numericFields.forEach((field) => {
+      const error = invalidInputs.has(field.input)
+        ? field.error.textContent || "Enter a valid value."
+        : getValidationError(field);
+
+      if (error) {
+        field.input.value = "0";
+        field.error.textContent = error;
+        invalidInputs.add(field.input);
+        validationMessage = validationMessage || error;
+        return;
+      }
+
+      if (field.required && !field.input.value.trim()) {
+        field.error.textContent = field.requiredMessage;
+        validationMessage = validationMessage || field.requiredMessage;
+        return;
+      }
+
+      if (!invalidInputs.has(field.input)) {
+        field.error.textContent = "";
+      }
+    });
+
+    if (validationMessage) {
+      saveMessage.textContent = validationMessage;
+      return;
+    }
+
+    confirmationOpen = true;
+    window.THUI.confirm({
+      message: "Are you sure you want to add this product?",
+      tone: "blue",
+      focusConfirm: true,
+      returnFocus: addProductButton,
+      onClose: () => {
+        confirmationOpen = false;
+      },
+      onConfirm: () => {
+        if (saveInProgress) {
+          return;
+        }
+        saveInProgress = true;
+        addProductButton.disabled = true;
+        saveProduct();
+      }
+    });
   });
 });

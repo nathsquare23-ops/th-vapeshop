@@ -1,187 +1,587 @@
-/* Extra styles for the Edit Product List page.
-   The sidebar and top bar come from inventory.css. */
-
-.pl-page {
-  flex: 1;
+html body.app-view .app-content > .main {
   display: flex;
+  min-height: calc(100vh - var(--topbar-height)) !important;
   flex-direction: column;
-  padding: 17px 25px 24px 15px;
 }
 
-/* ---------- Go back + Filters ---------- */
-.pl-top {
+body.app-view .app-content > .main > .pl-page {
   display: flex;
+  width: 100%;
+  min-height: calc(100vh - var(--topbar-height));
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+body.app-view .pl-heading {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
   justify-content: space-between;
+  gap: 16px;
+}
+
+body.app-view .pl-heading h1 {
+  color: var(--ink);
+  font-family: Inter, Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+body.app-view .pl-heading p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+body.app-view .pl-count-chip {
+  display: inline-flex;
+  min-height: 30px;
+  flex: 0 0 auto;
   align-items: center;
-  margin-bottom: 24px;
+  padding: 4px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.pl-back {
-  display: inline-block;
-  padding: 11px 30px;
-  border: 1px solid #d4d4d4;
-  border-radius: 4px;
-  background-color: #ffffff;
-  font-size: 20px;
-  color: #333333;
-}
-
-.pl-back:hover {
-  background-color: #f3f3f3;
-}
-
-.pl-filters {
+body.app-view .pl-toolbar {
+  position: relative;
+  z-index: 5;
   display: flex;
+  min-width: 0;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+}
+
+body.app-view .pl-back,
+body.app-view .pl-filters {
+  display: inline-flex;
+  min-width: 100px;
   height: 44px;
-  margin-right: 3px;
-  padding: 0 22px;
-  border: 1px solid #d4d4d4;
-  border-radius: 4px;
-  background-color: #ffffff;
-  color: #444444;
-  font-family: "Inter", sans-serif;
-  font-size: 20px;
-  cursor: pointer;
-}
-
-/* ---------- Table card ---------- */
-.pl-card {
-  background-color: #ffffff;
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.pl-scroll {
-  overflow-x: auto;
-}
-
-.pl-table {
-  min-width: 1000px;
-}
-
-.pl-row {
-  display: grid;
-  grid-template-columns: 179fr 318fr 200fr 240fr 214fr 235fr 172fr;
+  flex: 0 0 auto;
   align-items: center;
-  min-height: 135px;
-  border-bottom: 1px solid #e6e6e6;
-  font-size: 22px;
-  color: #555555;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-bg);
+  color: #475467;
+  font-family: Inter, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+body.app-view .pl-back:hover,
+body.app-view .pl-filters:hover {
+  border-color: #c8ced8;
+  background: #f8f9fc;
+}
+
+body.app-view .pl-search.search {
+  display: flex;
+  width: auto;
+  max-width: none;
+  min-width: 120px;
+  height: 44px;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-bg);
+  box-shadow: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+body.app-view .pl-search.search:focus-within {
+  border-color: var(--brand-blue);
+  box-shadow: 0 0 0 3px rgba(93, 95, 239, 0.16);
+}
+
+body.app-view .pl-search.search svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: var(--muted);
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+body.app-view .pl-search.search input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: Inter, Arial, sans-serif;
+  font-size: 14px;
+}
+
+body.app-view .pl-search.search input::placeholder {
+  color: var(--muted);
+}
+
+body.app-view .pl-filters.active {
+  border-color: var(--brand-blue);
+  background: rgba(93, 95, 239, 0.08);
+  color: var(--brand-blue);
+}
+
+body.app-view .pl-filters svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
+body.app-view .pl-card {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel-bg);
+  box-shadow: 0 4px 16px rgba(29, 39, 53, 0.06);
+}
+
+body.app-view .pl-scroll {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: auto;
+  scrollbar-color: #c8ced8 transparent;
+  scrollbar-width: thin;
+}
+
+body.app-view .pl-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+body.app-view .pl-scroll::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: #c8ced8;
+}
+
+body.app-view .pl-table {
+  width: 100%;
+  min-width: 0;
+}
+
+body.app-view .pl-row {
+  display: grid;
+  grid-template-columns:
+    56px
+    minmax(220px, 1.25fr)
+    minmax(130px, 1.1fr)
+    minmax(120px, 1fr)
+    minmax(110px, 1fr)
+    minmax(140px, 1.1fr)
+    160px;
+  align-items: center;
+  min-height: 68px;
+  border-bottom: 1px solid var(--line);
+  color: #344054;
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+body.app-view .pl-row:not(.pl-head):hover {
+  background: #f8f9fc;
+}
+
+body.app-view .pl-row.last {
+  border-bottom: 0;
+}
+
+body.app-view .pl-row > * {
+  min-width: 0;
+  padding: 8px 16px;
+}
+
+body.app-view .pl-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  background: #f7f8fb;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+body.app-view .pl-head > :first-child,
+body.app-view .pl-first {
+  text-align: left;
+}
+
+body.app-view .pl-head > :nth-child(2),
+body.app-view .pl-head > :nth-child(3),
+body.app-view .pl-product {
+  text-align: left;
+}
+
+body.app-view .pl-head > :nth-child(4),
+body.app-view .pl-price {
   text-align: center;
 }
 
-.pl-row.last {
-  border-bottom: none;
+body.app-view .pl-head > :nth-child(5),
+body.app-view .pl-quantity,
+body.app-view .pl-head > :nth-child(6),
+body.app-view .pl-availability {
+  text-align: center;
 }
 
-.pl-head {
-  min-height: 71px;
-  border-bottom: 2px solid #cfcfcf;
-  font-weight: 600;
-  font-size: 24px;
-  color: #4b5563;
+body.app-view .pl-head > :last-child {
+  text-align: center;
 }
 
-/* number + picture */
-.pl-first {
+body.app-view .pl-num {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+body.app-view .pl-product {
   display: flex;
   align-items: center;
-  padding-left: 17px;
+  gap: 12px;
 }
 
-.pl-num {
-  width: 34px;
+body.app-view .pl-product-thumb {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f5f6fa;
+  object-fit: contain;
+}
+
+body.app-view .pl-product-name {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 15px;
   font-weight: 600;
-  font-size: 20px;
-  color: #333333;
-  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.pl-first img {
-  width: 90px;
-  height: 90px;
-  object-fit: cover;
-  border-radius: 8px;
-}
-
-/* availability colors */
-.in  { color: #16a34a; }
-.out { color: #e11d1d; }
-.low { color: #f4c20d; }
-
-/* Edit Product button */
-.pl-action {
-  text-align: left;
-}
-
-.pl-edit {
+body.app-view .pl-category-pill {
   display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  padding: 5px 9px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #f5f6fa;
+  color: #475467;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.app-view .pl-price {
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+body.app-view .pl-quantity {
+  color: #344054;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+body.app-view .pl-availability .availability-badge {
+  display: inline-flex;
+  min-height: 26px;
+  max-width: 100%;
   align-items: center;
   justify-content: center;
-  width: 150px;
-  height: 54px;
-  border-radius: 4px;
-  background-color: #1565d8;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+body.app-view .pl-availability.in .availability-badge {
+  background: var(--green);
   color: #ffffff;
-  font-size: 20px;
 }
 
-.pl-edit:hover {
-  background-color: #0f55b8;
+body.app-view .pl-availability.low .availability-badge {
+  background: var(--orange);
+  color: #242424;
 }
 
-/* ---------- Pagination ---------- */
-.pl-pagination {
+body.app-view .pl-availability.out .availability-badge {
+  background: var(--red);
+  color: #ffffff;
+}
+
+body.app-view .pl-action {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 30px;
-  padding: 0 40px 0 14px;
+  justify-content: center;
 }
 
-.pl-page-btn {
-  min-width: 157px;
-  height: 46px;
-  padding: 0 28px;
-  border: 1px solid #dddddd;
-  border-radius: 4px;
-  background-color: #ffffff;
-  color: #333333;
-  font-family: "Inter", sans-serif;
-  font-size: 24px;
-  font-weight: 500;
+body.app-view .pl-edit {
+  display: inline-flex;
+  min-width: 118px;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 10px;
+  border: 1px solid var(--brand-blue);
+  border-radius: 9px;
+  background: var(--brand-blue);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+
+body.app-view .pl-edit:hover {
+  background: #484bd2;
+}
+
+body.app-view .pl-edit svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+body.app-view .pl-empty {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  place-items: center;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+body.app-view .pl-empty[hidden] {
+  display: none;
+}
+
+body.app-view .pl-empty-content {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+body.app-view .pl-empty-icon {
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+body.app-view .pl-empty-message {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+body.app-view .pl-clear-filters {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--brand-blue);
+  border-radius: 9px;
+  background: var(--brand-blue);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+body.app-view .pl-pagination {
+  display: flex;
+  min-height: 60px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 20px;
+  border-top: 1px solid var(--line);
+}
+
+body.app-view .pl-showing-count {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+body.app-view .pl-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+body.app-view .pl-page-btn {
+  min-width: 82px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel-bg);
+  color: #475467;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.pl-page-btn:hover {
-  background-color: #f3f3f3;
+body.app-view .pl-page-btn:hover:not(:disabled) {
+  border-color: var(--brand-blue);
+  color: var(--brand-blue);
 }
 
-.pl-page-text {
-  font-size: 24px;
-  color: #555555;
+body.app-view .pl-page-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
-/* ---------- Smaller screens ---------- */
+body.app-view .pl-page-text {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+body.app-view .pl-back:focus-visible,
+body.app-view .pl-search.search input:focus-visible,
+body.app-view .pl-filters:focus-visible,
+body.app-view .pl-edit:focus-visible,
+body.app-view .pl-page-btn:focus-visible,
+body.app-view .pl-clear-filters:focus-visible {
+  outline: 3px solid rgba(93, 95, 239, 0.35);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1220px) {
+  body.app-view .pl-row {
+    grid-template-columns:
+      48px
+      minmax(180px, 1.25fr)
+      minmax(120px, 1fr)
+      minmax(110px, 1fr)
+      minmax(140px, 1.1fr)
+      minmax(150px, 1.1fr);
+  }
+
+  body.app-view .pl-row > :nth-child(3) {
+    display: none;
+  }
+
+  body.app-view .pl-head > :nth-child(3) {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
-  .pl-page {
-    padding: 16px;
+  body.app-view .app-content > .main > .pl-page {
+    padding: 18px 14px;
   }
 
-  .pl-back,
-  .pl-filters {
-    font-size: 16px;
+  body.app-view .pl-heading {
+    align-items: flex-start;
   }
 
-  .pl-pagination {
-    padding: 0;
+  body.app-view .pl-heading h1 {
+    font-size: 22px;
   }
 
-  .pl-page-btn,
-  .pl-page-text {
-    font-size: 16px;
-    min-width: 0;
+  body.app-view .pl-toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  body.app-view .pl-back,
+  body.app-view .pl-filters {
+    min-width: 84px;
+  }
+
+  body.app-view .pl-search.search {
+    order: 3;
+    width: 100%;
+    min-width: 100%;
+    flex: 0 0 100%;
+  }
+
+  body.app-view .pl-filters {
+    margin-left: auto;
+  }
+
+  body.app-view .pl-table {
+    min-width: 710px;
+  }
+
+  body.app-view .pl-row {
+    grid-template-columns:
+      44px
+      minmax(190px, 1.25fr)
+      minmax(110px, 1fr)
+      minmax(90px, 0.9fr)
+      minmax(130px, 1.1fr)
+      minmax(140px, 1.1fr);
+  }
+
+  body.app-view .pl-pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 10px 12px;
+  }
+
+  body.app-view .pl-showing-count {
+    width: 100%;
+    text-align: center;
+  }
+
+  body.app-view .pl-page-controls {
+    gap: 8px;
   }
 }

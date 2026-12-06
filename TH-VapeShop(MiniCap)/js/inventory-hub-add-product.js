@@ -6,6 +6,7 @@ const productForm = document.getElementById("productInformationForm");
 
 const productImage = document.getElementById("productImage");
 const browseButton = document.getElementById("browseButton");
+const replaceImageButton = document.getElementById("replaceImageButton");
 const dropZone = document.getElementById("dropZone");
 
 const uploadContent = document.getElementById("uploadContent");
@@ -16,7 +17,7 @@ const removeFileButton = document.getElementById("removeFileButton");
 const uploadNote = document.getElementById("uploadNote");
 
 let selectedFile = null;
-let previewURL = null;
+let selectedImageDataUrl = "";
 
 // GO BACK
 
@@ -31,9 +32,13 @@ cancelButton.addEventListener("click", returnToInventoryHub);
 
 // OPEN FILE BROWSER
 
-browseButton.addEventListener("click", () => {
+function openFileBrowser() {
+    productImage.value = "";
     productImage.click();
-});
+}
+
+browseButton.addEventListener("click", openFileBrowser);
+replaceImageButton.addEventListener("click", openFileBrowser);
 
 
 // HANDLE SELECTED FILE
@@ -44,6 +49,7 @@ productImage.addEventListener("change", (event) => {
     if (file) {
         handleFile(file);
     }
+    event.target.value = "";
 });
 
 
@@ -53,54 +59,43 @@ function handleFile(file) {
     const allowedTypes = [
         "image/jpeg",
         "image/png",
-        "application/pdf",
-        "video/mp4"
+        "image/webp",
+        "image/gif"
     ];
 
-    const maximumSize = 50 * 1024 * 1024;
+    const maximumSize = 2 * 1024 * 1024;
 
     if (!allowedTypes.includes(file.type)) {
-        alert("Unsupported file format. Please select a JPEG, PNG, PDF, or MP4 file.");
-        productImage.value = "";
+        uploadNote.textContent = "Please choose a JPG, JPEG, PNG, WEBP, or GIF image.";
+        uploadNote.style.color = "#c62828";
         return;
     }
 
     if (file.size > maximumSize) {
-        alert("The selected file exceeds the 50MB limit.");
-        productImage.value = "";
+        uploadNote.textContent = "The selected image exceeds the 2MB limit.";
+        uploadNote.style.color = "#c62828";
         return;
     }
 
     selectedFile = file;
-
     fileName.textContent = file.name;
-
-    if (previewURL) {
-        URL.revokeObjectURL(previewURL);
-        previewURL = null;
-    }
-
-    if (file.type.startsWith("image/")) {
-        previewURL = URL.createObjectURL(file);
-        previewImage.src = previewURL;
+    const reader = new FileReader();
+    reader.onload = function () {
+        selectedImageDataUrl = String(reader.result || "");
+        previewImage.src = selectedImageDataUrl;
         previewImage.style.display = "block";
-    } else {
-        previewImage.removeAttribute("src");
-        previewImage.style.display = "none";
-    }
-
-    uploadContent.style.display = "none";
-    imagePreview.style.display = "flex";
-
-    if (file.type === "application/pdf") {
-        fileName.textContent = file.name + " (PDF file)";
-    }
-
-    if (file.type === "video/mp4") {
-        fileName.textContent = file.name + " (MP4 video)";
-    }
-
-    uploadNote.textContent = "File selected successfully.";
+        uploadContent.style.display = "none";
+        imagePreview.style.display = "flex";
+        uploadNote.textContent = "File selected successfully.";
+        uploadNote.style.color = "";
+    };
+    reader.onerror = function () {
+        selectedFile = null;
+        selectedImageDataUrl = "";
+        uploadNote.textContent = "Could not read the selected image.";
+        uploadNote.style.color = "#c62828";
+    };
+    reader.readAsDataURL(file);
 }
 
 
@@ -108,19 +103,13 @@ function handleFile(file) {
 
 removeFileButton.addEventListener("click", () => {
     selectedFile = null;
-
-    if (previewURL) {
-        URL.revokeObjectURL(previewURL);
-        previewURL = null;
-    }
-
+    selectedImageDataUrl = "";
     productImage.value = "";
-    previewImage.removeAttribute("src");
-
+    previewImage.src = "../assets/logo-small.png";
     imagePreview.style.display = "none";
     uploadContent.style.display = "flex";
-
     uploadNote.textContent = "You can upload one product photo at a time.";
+    uploadNote.style.color = "";
 });
 
 
@@ -163,7 +152,8 @@ nextButton.addEventListener("click", () => {
         variation: document.getElementById("productVariation").value || "No Variation",
         brand: document.getElementById("productBrand").value || "",
         category: document.getElementById("productCategory").value || "Other",
-        imageName: selectedFile ? selectedFile.name : ""
+        imageName: selectedFile ? selectedFile.name : "",
+        image: selectedImageDataUrl
     };
 
     const result = window.Store.saveProductDraft(draft);
@@ -181,4 +171,12 @@ if (draft) {
     document.getElementById("productVariation").value = draft.variation || "";
     document.getElementById("productBrand").value = draft.brand || "";
     document.getElementById("productCategory").value = draft.category || "";
+
+    if (draft.image) {
+        selectedImageDataUrl = draft.image;
+        fileName.textContent = draft.imageName || "Selected product image";
+        previewImage.src = draft.image;
+        uploadContent.style.display = "none";
+        imagePreview.style.display = "flex";
+    }
 }

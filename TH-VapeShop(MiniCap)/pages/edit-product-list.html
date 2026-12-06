@@ -6,13 +6,12 @@
   <title>Edit Product List | TH Vapeshop</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-  <!-- inventory.css holds the sidebar and top bar styles shared by these pages -->
+  <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/inventory.css">
   <link rel="stylesheet" href="../css/edit-product-list.css">
-<link rel="stylesheet" href="../css/style.css">
-<script src="../js/store.js"></script>
-<script src="../js/fit-screen.js" defer></script>
-<script src="../js/app.js" defer></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/fit-screen.js" defer></script>
+  <script src="../js/app.js" defer></script>
 </head>
 <body>
 
@@ -28,9 +27,24 @@
     <!-- Page content -->
     <main class="pl-page">
 
-      <div class="pl-top">
-        <a href="../pages/inventory.html" class="pl-back">Go back</a>
-        <button type="button" class="pl-filters">
+      <header class="pl-heading">
+        <div>
+          <h1>Edit Products</h1>
+          <p>Select a product to edit its details</p>
+        </div>
+        <span class="pl-count-chip" id="plProductCount" aria-live="polite">0 products</span>
+      </header>
+
+      <div class="pl-toolbar">
+        <a href="../pages/inventory.html" class="pl-back">Back</a>
+        <label class="pl-search search">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-4-4"></path>
+          </svg>
+          <input type="search" placeholder="Search products..." aria-label="Search products by name">
+        </label>
+        <button type="button" class="pl-filters" aria-pressed="false">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
           Filters
         </button>
@@ -41,24 +55,27 @@
           <div class="pl-table">
 
             <div class="pl-row pl-head">
-              <span></span>
-              <span>Product Name</span>
+              <span>#</span>
+              <span>Product</span>
               <span>Category</span>
               <span>Price</span>
               <span>Quantity</span>
               <span>Availability</span>
-              <span></span>
+              <span>Action</span>
             </div>
 
           </div>
-          <div class="pl-empty" hidden style="padding:24px;text-align:center;">No products yet.</div>
+          <div class="pl-empty" hidden></div>
         </div>
-      </section>
 
-      <div class="pl-pagination">
-        <button type="button" class="pl-page-btn">Previous</button>
-        <span class="pl-page-text">Page 1 of 1</span>
-        <button type="button" class="pl-page-btn">Next</button>
+        <div class="pl-pagination">
+          <span class="pl-showing-count" id="plShowingCount" aria-live="polite">Showing 0 of 0 products</span>
+          <div class="pl-page-controls">
+            <button type="button" class="pl-page-btn" aria-label="Previous page">Previous</button>
+            <span class="pl-page-text">Page 1 of 1</span>
+            <button type="button" class="pl-page-btn" aria-label="Next page">Next</button>
+          </div>
+        </section>
       </div>
 
     </main>

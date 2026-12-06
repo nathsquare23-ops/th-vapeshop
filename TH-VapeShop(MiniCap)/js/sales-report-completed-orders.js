@@ -8,6 +8,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const sortButton = document.getElementById("sortButton");
     const dateButton = document.getElementById("dateRangeButton");
     const dateLabel = document.getElementById("dateRangeLabel");
+    const completedOrdersCount = document.getElementById("completedOrdersCount");
+    const completedItemsSold = document.getElementById("completedItemsSold");
+    const completedSalesTotal = document.getElementById("completedSalesTotal");
     const pageSize = 10;
     let currentPage = 1;
     let sortMode = "newest";
@@ -33,13 +36,17 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     function dateTime(value) {
         const date = new Date(value);
-        return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-PH", {
+        if (Number.isNaN(date.getTime())) return "—";
+        const orderDate = date.toLocaleDateString("en-US", {
             year: "numeric",
-            month: "long",
-            day: "numeric",
+            month: "short",
+            day: "numeric"
+        });
+        const orderTime = date.toLocaleTimeString("en-US", {
             hour: "numeric",
             minute: "2-digit"
         });
+        return orderDate + " · " + orderTime;
     }
     function completionDate(order) {
         return new Date(order.completedAt || order.updatedAt || order.createdAt);
@@ -86,7 +93,23 @@ document.addEventListener("DOMContentLoaded", function () {
         const totalPages = Math.max(1, Math.ceil(orders.length / pageSize));
         currentPage = Math.min(currentPage, totalPages);
         const pageOrders = orders.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+        const totalItemsSold = orders.reduce(function (sum, order) {
+            return sum + quantity(order);
+        }, 0);
+        const totalSales = orders.reduce(function (sum, order) {
+            return sum + orderTotal(order);
+        }, 0);
+        completedOrdersCount.textContent = orders.length.toLocaleString("en-PH");
+        completedItemsSold.textContent = totalItemsSold.toLocaleString("en-PH");
+        completedSalesTotal.textContent = currency(totalSales);
+        const hasDateFilter = Boolean(dateFrom || dateTo);
+        dateButton.classList.toggle("is-active", hasDateFilter);
+        dateButton.setAttribute("aria-pressed", String(hasDateFilter));
+        const hasSort = sortMode !== "newest";
+        sortButton.classList.toggle("is-active", hasSort);
+        sortButton.setAttribute("aria-pressed", String(hasSort));
         tableBody.replaceChildren();
+        tableBody.closest("table").classList.toggle("is-empty", orders.length === 0);
         emptyMessage.hidden = orders.length > 0;
         emptyMessage.textContent = (dateFrom || dateTo)
             ? "No completed orders in this date range."
@@ -95,7 +118,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const row = document.createElement("tr");
             row.tabIndex = 0;
             row.setAttribute("role", "link");
-            row.setAttribute("aria-label", "View order " + order.id);
+            row.setAttribute("aria-label", "View order " + Store.formatOrderId(order.id));
             row.style.cursor = "pointer";
             const customer = document.createElement("td");
             const amount = document.createElement("td");
@@ -104,10 +127,18 @@ document.addEventListener("DOMContentLoaded", function () {
             const date = document.createElement("td");
             const action = document.createElement("td");
             const viewLink = document.createElement("a");
+            amount.className = "amount-cell";
+            qty.className = "quantity-cell";
+            payment.className = "payment-cell";
+            date.className = "date-cell";
+            action.className = "action-cell";
             customer.textContent = order.customer || "—";
             amount.textContent = currency(orderTotal(order));
             qty.textContent = quantity(order).toLocaleString("en-PH");
-            payment.textContent = order.payment || "—";
+            const paymentBadge = document.createElement("span");
+            paymentBadge.className = "payment-badge";
+            paymentBadge.textContent = order.payment || "—";
+            payment.appendChild(paymentBadge);
             date.textContent = dateTime(order.createdAt);
             viewLink.className = "view-order-button";
             viewLink.href = "../pages/sales-report-completed-orders-view-order.html?id=" + encodeURIComponent(order.id);

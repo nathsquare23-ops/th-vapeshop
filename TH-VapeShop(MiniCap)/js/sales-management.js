@@ -3,8 +3,12 @@ document.addEventListener("DOMContentLoaded", function () {
   const $$ = function (selector, root) { return Array.from((root || document).querySelectorAll(selector)); };
   const ordersGrid = $("#orderCardsGrid");
   const ordersTable = $("#recentOrdersTable");
-  const detailsModal = $("#detailsModal");
   let recentSort = "newest";
+  let latestOrders = [];
+  let latestRenderVersion = 0;
+  let latestLayoutQueued = false;
+  let pageResourcesLoaded = document.readyState === "complete";
+  let latestLayoutPending = false;
   const esc = function (value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
@@ -45,6 +49,14 @@ document.addEventListener("DOMContentLoaded", function () {
         return priceDifference || newestDifference;
       }
       return newestDifference;
+    }).filter(function (order) {
+      if (recentSort === "completed") {
+        return String(order.status || "").toLowerCase() === "completed";
+      }
+      if (recentSort === "in-process") {
+        return String(order.status || "In-Process").toLowerCase() === "in-process";
+      }
+      return true;
     });
   };
   const newestOrders = function () {
@@ -58,13 +70,118 @@ document.addEventListener("DOMContentLoaded", function () {
   const itemSummary = function (order) {
     return itemsOf(order).map(function (item) { return item.name; }).filter(Boolean).join(", ") || "No items";
   };
+  const isCompactLayout = function () {
+    return window.matchMedia("(max-width: 1100px), (max-height: 900px)").matches;
+  };
+  const orderCardMarkup = function (order) {
+    const items = itemsOf(order);
+    const orderLabel = Store.formatOrderId(order.id);
+    return '<article class="order-card"><div class="order-card-header">' +
+      '<div class="order-number" title="' + esc(orderLabel) + '">' + esc(orderLabel) + '</div>' +
+      '<div class="order-customer"><h3>' + esc(order.customer || "—") + '</h3>' +
+      '<span class="order-status ' + esc(statusClass(order.status)) + '">' + esc(order.status || "In-Process") + '</span></div></div>' +
+      '<div class="order-date"><span>' + esc(dateText(order)) + '</span><span>' + esc(timeText(order)) + '</span></div>' +
+      '<div class="order-items-heading"><span>Qty</span><span>Items</span><span>Price</span></div>' +
+      '<div class="order-items-list">' + items.slice(0, 2).map(function (item) {
+        return '<div class="order-item"><span>' + esc(item.quantity) +
+          '</span><span class="order-item-name">' + esc(item.name) + '</span><span class="order-item-price">' +
+          php(Number(item.unitPrice || 0) * Number(item.quantity || 0)) + '</span></div>';
+      }).join("") + (items.length > 2 ? '<div class="order-item order-item-more"><span></span><span class="order-item-name">+' +
+        (items.length - 2) + ' more items</span><span></span></div>' : "") + '</div>' +
+      '<div class="order-total"><span>Subtotal</span><span>' + php(totalOf(order)) + '</span></div>' +
+      '<div class="order-actions"><button class="action-button delete-button" type="button" title="Delete Order" aria-label="Delete order" data-action="delete" data-id="' + esc(order.id) + '">×</button>' +
+      '<button class="action-button edit-button" type="button" title="View Order" aria-label="View order details" data-action="details" data-id="' + esc(order.id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button>' +
+      (order.status === "Completed" ? "" : '<button class="complete-button" type="button" data-action="complete" data-id="' + esc(order.id) + '"><span aria-hidden="true">✓</span> Complete Order</button>') +
+      '</div></article>';
+  };
+  const renderLatestCardSet = function (cards, limit) {
+    if (!ordersGrid) return;
+    const visibleCards = cards.slice(0, limit);
+    ordersGrid.innerHTML = visibleCards.length
+      ? visibleCards.map(orderCardMarkup).join("")
+      : '<p class="empty-state">No orders yet. Click New Order to create one.</p>';
+
+    const renderVersion = latestRenderVersion;
+    window.requestAnimationFrame(function () {
+      if (renderVersion !== latestRenderVersion || isCompactLayout() ||
+          ordersGrid.classList.contains("orders-scroll-fallback")) return;
+      const displayedCards = Array.from(ordersGrid.querySelectorAll(".order-card"));
+      if (!displayedCards.length) return;
+      const styles = window.getComputedStyle(ordersGrid);
+      const columns = Math.max(1, styles.gridTemplateColumns.split(/\s+/).filter(Boolean).length);
+      const paddingBottom = Number.parseFloat(styles.paddingBottom) || 0;
+      const visibleBottom = ordersGrid.getBoundingClientRect().bottom - paddingBottom;
+      const lastRowStart = Math.floor((displayedCards.length - 1) / columns) * columns;
+      const lastRowBottom = Math.max.apply(null, displayedCards.slice(lastRowStart).map(function (card) {
+        return card.getBoundingClientRect().bottom;
+      }));
+      if (lastRowBottom > visibleBottom + 1) {
+        const completeRowsLimit = Math.max(Math.min(4, cards.length), lastRowStart);
+        if (completeRowsLimit < displayedCards.length) {
+          renderLatestCardSet(cards, completeRowsLimit);
+        } else if (!ordersGrid.classList.contains("orders-compact")) {
+          ordersGrid.classList.add("orders-compact");
+          renderLatestCardSet(cards, displayedCards.length);
+        } else {
+          ordersGrid.classList.add("orders-scroll-fallback");
+          ordersGrid.scrollTop = 0;
+        }
+      }
+    });
+  };
+  const layoutLatestOrders = function () {
+    if (!ordersGrid) return;
+    ordersGrid.classList.remove("orders-scroll-fallback");
+    ordersGrid.classList.remove("orders-compact");
+    if (isCompactLayout()) {
+      renderLatestCardSet(latestOrders, Math.min(4, latestOrders.length));
+      return;
+    }
+    if (!latestOrders.length) {
+      renderLatestCardSet(latestOrders, 0);
+      return;
+    }
+
+    const styles = window.getComputedStyle(ordersGrid);
+    const sampleCard = ordersGrid.querySelector(".order-card");
+    const cardHeight = sampleCard ? sampleCard.getBoundingClientRect().height : 0;
+    const rowGap = Number.parseFloat(styles.rowGap);
+    const padding = (Number.parseFloat(styles.paddingTop) || 0) + (Number.parseFloat(styles.paddingBottom) || 0);
+    const areaHeight = ordersGrid.clientHeight - padding;
+    const columns = styles.gridTemplateColumns.split(/\s+/).filter(Boolean).length;
+    let visibleCount;
+    if (!Number.isFinite(areaHeight) || areaHeight <= 0 ||
+        !Number.isFinite(cardHeight) || cardHeight <= 0 ||
+        !Number.isFinite(rowGap) || columns < 1) {
+      visibleCount = 4;
+    } else {
+      visibleCount = Math.max(4, columns * Math.floor((areaHeight + rowGap) / (cardHeight + rowGap)));
+    }
+    renderLatestCardSet(latestOrders, Math.min(latestOrders.length, visibleCount));
+  };
+  const scheduleLatestLayout = function () {
+    if (!pageResourcesLoaded) {
+      latestLayoutPending = true;
+      return;
+    }
+    if (latestLayoutQueued) return;
+    latestLayoutQueued = true;
+    const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    fontsReady.then(function () {
+      window.requestAnimationFrame(function () {
+        latestLayoutQueued = false;
+        latestLayoutPending = false;
+        layoutLatestOrders();
+      });
+    });
+  };
   const updateSummary = function () {
     const orders = Store.getOrders();
     const completedOrders = orders.filter(function (order) { return order.status === "Completed"; }).length;
     const totalItems = orders.reduce(function (sum, order) { return sum + quantityOf(order); }, 0);
     const totalSales = orders.reduce(function (sum, order) { return sum + totalOf(order); }, 0);
-    const title = $("h1");
-    if (title) title.textContent = "Today's Orders | " + new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
+    const headingDate = $("#ordersDate");
+    if (headingDate) headingDate.textContent = new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
     const ordersCount = $("#totalOrders");
     const completedCount = $("#completedOrders");
     const soldCount = $("#totalItemsSold");
@@ -74,55 +191,49 @@ document.addEventListener("DOMContentLoaded", function () {
     if (soldCount) soldCount.textContent = totalItems.toLocaleString("en-PH");
     if (salesAmount) salesAmount.textContent = php(totalSales);
   };
-  const openDetails = function (order) {
-    if (!detailsModal) return;
-    const content = $("#orderDetailsContent");
-    if (content) {
-      content.innerHTML = "<p><strong>Customer:</strong> " + esc(order.customer || "—") + "</p>" +
-        "<p><strong>Date:</strong> " + esc(dateText(order)) + " · " + esc(timeText(order)) + "</p>" +
-        "<p><strong>Payment:</strong> " + esc(order.payment || "—") + "</p>" +
-        "<div class=\"details-items\">" + itemsOf(order).map(function (item) {
-          return "<p>" + esc(item.name) + " × " + esc(item.quantity) + " — " +
-            php(Number(item.unitPrice || 0) * Number(item.quantity || 0)) + "</p>";
-        }).join("") + "</div><p><strong>Total:</strong> " + php(totalOf(order)) + "</p>";
-    }
-    detailsModal.classList.add("show");
+  const completeDetails = function (id, trigger) {
+    window.THUI.confirm({
+      message: "Mark this order as completed?",
+      tone: "green",
+      onConfirm: function () {
+        const result = Store.updateOrderStatus(id, "Completed");
+        if (!result.ok) window.alert(result.error);
+        else {
+          render();
+          const order = Store.getOrder(id);
+          if (order) openDetails(order, trigger);
+          else window.OrderDetailsModal.close();
+        }
+      }
+    });
+  };
+  const openDetails = function (order, trigger) {
+    window.OrderDetailsModal.open(order, trigger, completeDetails);
   };
   const render = function () {
     updateSummary();
     const cards = newestOrders();
+    latestOrders = cards;
+    latestRenderVersion += 1;
     const orders = sortedOrders();
+    const recentOrders = orders.slice(0, 6);
     if (ordersGrid) {
-      ordersGrid.innerHTML = cards.length ? cards.slice(0, 4).map(function (order) {
-        const items = itemsOf(order);
-        return '<article class="order-card"><div class="order-card-header">' +
-          '<div class="order-number">' + esc(String(order.id).slice(-2)) + '</div>' +
-          '<div class="order-customer"><h3>' + esc(order.customer || "—") + '</h3>' +
-          '<span class="order-status ' + esc(statusClass(order.status)) + '">' + esc(order.status || "In-Process") + '</span></div></div>' +
-          '<div class="order-date"><span>' + esc(dateText(order)) + '</span><span>' + esc(timeText(order)) + '</span></div>' +
-          '<div class="order-items-heading"><span>Qty</span><span>Items</span><span>Price</span></div>' +
-          '<div class="order-items-list">' + items.slice(0, 3).map(function (item) {
-            return '<div class="order-item"><span>' + esc(item.quantity) +
-              '</span><span class="order-item-name">' + esc(item.name) + '</span><span class="order-item-price">' +
-              php(Number(item.unitPrice || 0) * Number(item.quantity || 0)) + '</span></div>';
-          }).join("") + (items.length > 3 ? '<div class="order-item"><span></span><span class="order-item-name">+' +
-            (items.length - 3) + ' more</span><span></span></div>' : "") + '</div>' +
-          '<div class="order-total"><span>Subtotal</span><span>' + php(totalOf(order)) + '</span></div>' +
-          '<div class="order-actions"><button class="action-button delete-button" type="button" title="Delete Order" data-action="delete" data-id="' + esc(order.id) + '">×</button>' +
-          '<button class="action-button edit-button" type="button" title="View Order" data-action="details" data-id="' + esc(order.id) + '">⌕</button>' +
-          (order.status === "Completed" ? "" : '<button class="complete-button" type="button" data-action="complete" data-id="' + esc(order.id) + '">Complete Order</button>') +
-          '</div></article>';
-      }).join("") : '<p class="empty-state">No orders yet. Click New Order to create one.</p>';
+      ordersGrid.innerHTML = cards.length
+        ? orderCardMarkup(cards[0])
+        : '<p class="empty-state">No orders yet. Click New Order to create one.</p>';
+      ordersGrid.classList.remove("orders-scroll-fallback");
+      ordersGrid.classList.remove("orders-compact");
+      scheduleLatestLayout();
     }
     if (ordersTable) {
-      ordersTable.innerHTML = orders.length ? orders.slice(0, 5).map(function (order) {
+      ordersTable.innerHTML = orders.length ? recentOrders.map(function (order) {
         return "<tr><td>" + esc(order.customer || "—") + "</td><td>" + php(totalOf(order)) + "</td><td>" +
           esc(quantityOf(order)) + '</td><td><span class="order-status ' + esc(statusClass(order.status)) + '">' +
           esc(order.status || "In-Process") + "</span></td><td>" + esc(dateText(order)) + " · " + esc(timeText(order)) + "</td></tr>";
       }).join("") : '<tr><td colspan="5" class="empty-state">No orders yet. Click New Order to create one.</td></tr>';
     }
     const count = $("#tableCount");
-    if (count) count.textContent = "Showing " + Math.min(orders.length, 5) + " of " + orders.length + " orders";
+    if (count) count.textContent = "Showing " + recentOrders.length + " of " + orders.length + " orders";
   };
   const actionButton = $("#orderCardsGrid");
   if (actionButton) {
@@ -133,7 +244,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const action = button.getAttribute("data-action");
       if (action === "details") {
         const order = Store.getOrder(id);
-        if (order) openDetails(order);
+        openDetails(order, button);
       } else if (action === "complete") {
         window.THUI.confirm({
           message: "Mark this order as completed?",
@@ -157,12 +268,6 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
   }
-  $$(".close-modal, [data-close-modal]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      const modal = button.closest(".modal-overlay");
-      if (modal) modal.classList.remove("show");
-    });
-  });
   $$(".view-all-orders").forEach(function (link) {
     link.addEventListener("click", function (event) {
       event.preventDefault();
@@ -183,11 +288,33 @@ document.addEventListener("DOMContentLoaded", function () {
   if (sortButton) sortButton.addEventListener("click", function () {
     window.THUI.sortMenu(sortButton, [
       { value: "newest", label: "Newest to Oldest" },
-      { value: "price", label: "Price: Highest to Lowest" }
+      { value: "price", label: "Price: Highest to Lowest" },
+      { value: "completed", label: "Completed" },
+      { value: "in-process", label: "In-Process" },
+      { value: "all", label: "All" }
     ], recentSort, function (value) {
       recentSort = value;
       render();
     });
   });
   render();
+  window.addEventListener("load", function () {
+    pageResourcesLoaded = true;
+    if (latestLayoutPending) scheduleLatestLayout();
+  }, { once: true });
+  if (ordersGrid && typeof window.ResizeObserver === "function") {
+    const latestOrdersObserver = new window.ResizeObserver(function () {
+      scheduleLatestLayout();
+    });
+    latestOrdersObserver.observe(ordersGrid);
+  } else {
+    let resizeTimer;
+    window.addEventListener("resize", function () {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(scheduleLatestLayout, 100);
+    });
+  }
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) render();
+  });
 });

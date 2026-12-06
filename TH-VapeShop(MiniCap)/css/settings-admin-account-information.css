@@ -60,7 +60,7 @@ a {
 
 .brand span {
   font-family: "Rajdhani", sans-serif;
-  font-size: 32px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
 }
 
@@ -80,7 +80,7 @@ a {
   padding: 12px 20px;
   border-radius: 16px;
   color: #fff;
-  font-size: 17px;
+  font-size: 1.0625rem;
   white-space: nowrap;
   transition: background .18s ease;
 }
@@ -98,7 +98,7 @@ a {
   place-items: center;
   flex: 0 0 32px;
   width: 32px;
-  font-size: 27px;
+  font-size: 1.6875rem;
   line-height: 1;
 }
 
@@ -110,7 +110,7 @@ a {
   align-items: center;
   gap: 24px;
   color: #fff;
-  font-size: 18px;
+  font-size: var(--fs-md);
 }
 
 /* Top bar */
@@ -146,7 +146,7 @@ a {
   background: #fffefc;
   cursor: pointer;
   color: #ffa412;
-  font-size: 31px;
+  font-size: 1.9375rem;
 }
 
 .notification-button i {
@@ -174,14 +174,14 @@ a {
 
 .topbar-user-text strong {
   color: #fff;
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 500;
   line-height: 25px;
 }
 
 .topbar-user-text span {
   color: #4759d2;
-  font-size: 16px;
+  font-size: var(--fs-base);
 }
 
 .topbar-user img {
@@ -245,7 +245,7 @@ a {
   box-shadow: 0 1px 2px rgba(16, 24, 40, .05);
   color: #48505e;
   font-family: "Inter", sans-serif;
-  font-size: 20px;
+  font-size: var(--fs-lg);
   font-weight: 500;
 }
 
@@ -275,13 +275,13 @@ a {
   place-items: center;
   background: #e8edf5;
   color: #2e4258;
-  font-size: 42px;
+  font-size: 2.625rem;
   font-weight: 500;
 }
 
 .profile-name {
   margin-top: 12px;
-  font-size: 24px;
+  font-size: var(--fs-xl);
   font-weight: 500;
   line-height: 30px;
 }
@@ -289,7 +289,7 @@ a {
 .profile-email {
   margin-top: 2px;
   color: rgba(0, 0, 0, .5);
-  font-size: 20px;
+  font-size: var(--fs-lg);
 }
 
 /* Account form */
@@ -314,7 +314,7 @@ a {
   gap: 8px;
   min-width: 0;
   color: rgba(0, 0, 0, .8);
-  font-size: 20px;
+  font-size: var(--fs-lg);
 }
 
 .field input {
@@ -327,7 +327,7 @@ a {
   background: #edf2f6;
   color: #222;
   font-family: "Poppins", sans-serif;
-  font-size: 16px;
+  font-size: var(--fs-base);
 }
 
 .field input::placeholder {
@@ -361,7 +361,7 @@ a {
   box-shadow: 0 1px 2px rgba(16, 24, 40, .05);
   color: #fff;
   font-family: "Inter", sans-serif;
-  font-size: 20px;
+  font-size: var(--fs-lg);
   font-weight: 500;
   cursor: pointer;
 }
@@ -374,7 +374,7 @@ a {
   min-height: 20px;
   margin: 8px 0 0;
   color: #21834a;
-  font-size: 13px;
+  font-size: var(--fs-xs);
   text-align: center;
 }
 
@@ -404,7 +404,7 @@ a {
   }
 
   .brand span {
-    font-size: 27px;
+    font-size: 1.6875rem;
   }
 
   .side-nav {
@@ -416,7 +416,7 @@ a {
     gap: 15px;
     padding-right: 12px;
     padding-left: 14px;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 
   .main-content {
@@ -474,7 +474,7 @@ a {
   }
 
   .brand span {
-    font-size: 25px;
+    font-size: 1.5625rem;
   }
 
   .side-nav {
@@ -490,13 +490,13 @@ a {
     height: 46px;
     gap: 8px;
     padding: 8px 12px;
-    font-size: 13px;
+    font-size: var(--fs-xs);
   }
 
   .nav-icon {
     flex-basis: 22px;
     width: 22px;
-    font-size: 20px;
+    font-size: var(--fs-lg);
   }
 
   .sign-out {
@@ -515,11 +515,11 @@ a {
   }
 
   .topbar-user-text strong {
-    font-size: 16px;
+    font-size: var(--fs-base);
   }
 
   .topbar-user-text span {
-    font-size: 13px;
+    font-size: var(--fs-xs);
   }
 
   .topbar-user img {
@@ -549,7 +549,7 @@ a {
     left: 18px;
     width: 105px;
     height: 38px;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 
   .profile-heading {
@@ -562,11 +562,11 @@ a {
   }
 
   .profile-name {
-    font-size: 20px;
+    font-size: var(--fs-lg);
   }
 
   .profile-email {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 
   .account-form {
@@ -581,12 +581,12 @@ a {
   }
 
   .field {
-    font-size: 16px;
+    font-size: var(--fs-base);
   }
 
   .field input {
     height: 48px;
-    font-size: 14px;
+    font-size: var(--fs-sm);
   }
 
   .form-actions {
@@ -597,7 +597,7 @@ a {
   .save-button {
     width: min(262px, 100%);
     height: 48px;
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
 
   .card-bottom-line {

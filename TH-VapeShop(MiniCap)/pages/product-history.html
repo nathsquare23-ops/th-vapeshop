@@ -28,14 +28,23 @@
     <!-- Page content -->
     <main class="ph-page">
 
-      <a href="../pages/inventory.html" class="go-back">Go back</a>
-
       <section class="ph-card">
-        <h1 class="ph-title">Product History</h1>
+        <div class="ph-history-header">
+          <a href="../pages/inventory.html" class="go-back" aria-label="Back to Inventory">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            <span>Back</span>
+          </a>
+          <div class="ph-history-title">
+            <h1 class="ph-title">Product History</h1>
+            <p>Product activity and changes</p>
+          </div>
+        </div>
 
         <div class="ph-tabs">
-          <a href="../pages/product-overview.html" class="tab">Overview</a>
-          <a href="../pages/product-history.html" class="tab active">Product History</a>
+          <div role="tablist" aria-label="Product sections">
+            <a href="../pages/product-overview.html" class="tab" role="tab" aria-selected="false">Overview</a>
+            <a href="../pages/product-history.html" class="tab active" role="tab" aria-selected="true">Product History</a>
+          </div>
         </div>
 
         <div class="ph-body">

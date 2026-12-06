@@ -32,7 +32,7 @@
   }
 
   document.getElementById("customerName").textContent = order.customer || "—";
-  document.getElementById("orderDetailsHeading").textContent = "Order Details · " + order.id;
+  document.getElementById("orderDetailsHeading").textContent = "Order Details · " + Store.formatOrderId(order.id);
   document.getElementById("transactionDate").textContent = formatDate(order.createdAt);
   document.getElementById("transactionTime").textContent = formatTime(order.createdAt);
   document.getElementById("processedBy").textContent = order.processedBy || "—";

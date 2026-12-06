@@ -42,7 +42,7 @@
     place-items: center;
     background: #e8edf5;
     color: #2e4258;
-    font-size: 42px;
+    font-size: 2.625rem;
     font-weight: 500;
 }
 
@@ -50,7 +50,7 @@
     margin-top: 20px;
     color: #b42318;
     text-align: center;
-    font-size: 15px;
+    font-size: 0.9375rem;
 }
 
 .add-staff-card .form-message.success {
@@ -72,7 +72,7 @@
         left: 20px;
         width: 110px;
         height: 40px;
-        font-size: 15px;
+        font-size: 0.9375rem;
     }
 
     .add-staff-card .account-header {

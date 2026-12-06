@@ -29,8 +29,6 @@
     <!-- Page content -->
     <main class="ph-page">
 
-      <a href="../pages/inventory.html" class="go-back">Go back</a>
-
       <div class="product-not-found" id="productNotFound" hidden>
         <h1>Product not found</h1>
         <p>This product may have been removed.</p>
@@ -40,11 +38,20 @@
       <section class="ph-card" id="productOverviewCard" hidden>
 
         <div class="ov-header">
-          <h1 class="ph-title">Product</h1>
+          <div class="ov-title-wrap">
+            <a href="../pages/inventory.html" class="go-back" aria-label="Back to Inventory">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+              <span>Back</span>
+            </a>
+            <div class="ov-title">
+              <h1 class="ph-title">Product</h1>
+              <p>Product overview</p>
+            </div>
+          </div>
           <div class="ov-actions">
             <button type="button" class="btn-remove" id="removeProductButton" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/></svg>
-              Remove Product
+              Remove
             </button>
             <a href="../pages/edit-product.html" class="btn-edit" id="editProductButton">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
@@ -54,8 +61,10 @@
         </div>
 
         <div class="ph-tabs">
-          <a href="../pages/product-overview.html" class="tab active">Overview</a>
-          <a href="../pages/product-history.html" class="tab">Product History</a>
+          <div role="tablist" aria-label="Product sections">
+            <a href="../pages/product-overview.html" class="tab active" role="tab" aria-selected="true">Overview</a>
+            <a href="../pages/product-history.html" class="tab" role="tab" aria-selected="false">Product History</a>
+          </div>
         </div>
 
         <div class="ov-body">
@@ -74,14 +83,22 @@
             </div>
           </div>
 
-          <!-- Product photo -->
-          <img src="../assets/logo-small.png" alt="No product image available" class="ov-photo" id="productImage">
+          <aside class="ov-right">
+            <div class="ov-image-panel">
+              <img src="../assets/logo-small.png" alt="No product image available" class="ov-photo" id="productImage">
+            </div>
 
-          <!-- Price and stock -->
-          <div class="ov-side">
-            <div class="side-row"><span class="k">Price</span><span class="v">—</span></div>
-            <div class="side-row"><span class="k">In-Stock</span><span class="v">—</span></div>
-          </div>
+            <div class="ov-stats">
+              <div class="side-row ov-price-tile">
+                <span class="k">Price</span>
+                <span class="v">—</span>
+              </div>
+              <div class="side-row ov-stock-tile">
+                <span class="k">In-Stock</span>
+                <span class="v">—</span>
+              </div>
+            </div>
+          </aside>
 
         </div>
       </section>

@@ -19,15 +19,24 @@
     
 
 
-    <main class="main-content">
+    <main class="main-content order-details-main">
 
         <button class="go-back-button" id="goBackButton">
-            Go back
+            Back
         </button>
 
         <div class="page-heading">
-            <h2>Order Details</h2>
-            <p>Transaction details and purchased items</p>
+            <div class="page-heading-copy">
+                <h2>Order Details</h2>
+                <p>Transaction details and purchased items</p>
+            </div>
+            <div class="order-heading-meta" id="orderHeadingMeta" hidden>
+                <span class="order-id-chip" id="orderId"></span>
+                <span class="order-status completed" id="orderStatus">Completed</span>
+                <button class="print-receipt-button" id="printReceiptButton" type="button">
+                    Print Receipt
+                </button>
+            </div>
         </div>
 
 
@@ -37,36 +46,92 @@
             <a href="../pages/sales-report-completed-orders.html">Back to Completed Orders</a>
         </div>
 
+        <div class="summary-cards order-summary-tiles" id="orderSummaryTiles" hidden aria-label="Order summary">
+            <article class="summary-card">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M4 5.5h16v13H4zM8 9h8M8 13h5"></path>
+                </svg>
+                <p>Total Items</p>
+                <strong id="summaryItemCount"></strong>
+            </article>
+            <article class="summary-card">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <circle cx="12" cy="12" r="8"></circle>
+                    <path d="M12 8v8M9 10h6M9 14h6"></path>
+                </svg>
+                <p>Total Quantity</p>
+                <strong id="summaryQuantity"></strong>
+            </article>
+            <article class="summary-card">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <rect x="3.5" y="5.5" width="17" height="13" rx="2"></rect>
+                    <path d="M4 9.5h16M8 14h3"></path>
+                </svg>
+                <p>Payment Method</p>
+                <strong id="summaryPayment"></strong>
+            </article>
+            <article class="summary-card">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <circle cx="12" cy="12" r="8"></circle>
+                    <path d="M14.5 9.5c-.5-.8-1.3-1.2-2.5-1.2-1.4 0-2.3.7-2.3 1.7 0 2.7 4.8 1 4.8 3.7 0 1-.9 1.8-2.4 1.8-1.2 0-2.2-.5-2.7-1.4M12 6.8v10.4"></path>
+                </svg>
+                <p>Total Amount</p>
+                <strong id="summaryAmount"></strong>
+            </article>
+        </div>
+
         <div class="order-layout" id="orderDetails" hidden>
             <section class="purchased-items-card">
+                <div class="items-card-heading">
+                    <h2>Purchased Items</h2>
+                    <span class="items-count" id="itemsCount"></span>
+                </div>
                 <div class="product-list" id="orderItems"></div>
+                <footer class="items-total-footer">
+                    <div class="subtotal-row">
+                        <span class="subtotal-label">Subtotal:</span>
+                        <span class="subtotal-amount" id="orderSubtotal"></span>
+                    </div>
+                    <div class="total-container">
+                        <span class="total-label">Total:</span>
+                        <span class="total-amount" id="orderTotal"></span>
+                    </div>
+                </footer>
+                <div hidden aria-hidden="true">
+                    <span id="itemsTotalCount"></span>
+                    <span id="itemsTotalQuantity"></span>
+                    <span id="itemsTotalAmount"></span>
+                </div>
             </section>
 
-            <section class="order-information-card">
-                <h2>Order Information</h2>
-                <div class="information-list">
-                    <div class="information-row">
-                        <span class="information-label">Customer Name:</span>
-                        <span class="information-value" id="orderCustomer">—</span>
+            <div class="order-side-cards">
+                <section class="order-information-card">
+                    <h2>Order Information</h2>
+                    <div class="information-list">
+                        <div class="information-row">
+                            <span class="information-label">Customer Name:</span>
+                            <span class="information-value" id="orderCustomer">—</span>
+                        </div>
+                        <div class="information-row">
+                            <span class="information-label">Transaction Date:</span>
+                            <span class="information-value" id="orderDate">—</span>
+                        </div>
+                        <div class="information-row">
+                            <span class="information-label">Transaction Time:</span>
+                            <span class="information-value" id="orderTime">—</span>
+                        </div>
+                        <div class="information-row">
+                            <span class="information-label">Payment:</span>
+                            <span class="information-value payment-badge" id="orderPayment">—</span>
+                        </div>
                     </div>
-                    <div class="information-row">
-                        <span class="information-label">Transaction Date:</span>
-                        <span class="information-value" id="orderDate">—</span>
-                    </div>
-                    <div class="information-row">
-                        <span class="information-label">Transaction Time:</span>
-                        <span class="information-value" id="orderTime">—</span>
-                    </div>
-                    <div class="information-row">
-                        <span class="information-label">Payment:</span>
-                        <span class="information-value" id="orderPayment">—</span>
-                    </div>
-                </div>
-                <div class="total-container">
-                    <span class="total-label">Total:</span>
-                    <span class="total-amount" id="orderTotal"></span>
-                </div>
-            </section>
+                </section>
+
+                <section class="order-timeline-card">
+                    <h2>Order Timeline</h2>
+                    <div class="order-timeline" id="orderTimeline" role="list"></div>
+                </section>
+            </div>
         </div>
 
     </main>

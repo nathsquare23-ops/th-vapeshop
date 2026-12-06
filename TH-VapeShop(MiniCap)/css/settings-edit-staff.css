@@ -38,7 +38,7 @@
     place-items: center;
     background: #e8edf5;
     color: #2e4258;
-    font-size: 34px;
+    font-size: 2.125rem;
     font-weight: 500;
 }
 
@@ -46,7 +46,7 @@
     margin-top: 20px;
     color: #b42318;
     text-align: center;
-    font-size: 15px;
+    font-size: 0.9375rem;
 }
 
 .form-message.success {
@@ -57,7 +57,7 @@
     display: none;
     margin-top: 4px;
     color: #d93025;
-    font-size: 12px;
+    font-size: var(--fs-xs);
     line-height: 1.3;
 }
 

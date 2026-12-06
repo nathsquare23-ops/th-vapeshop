@@ -5,14 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sales Management | TH Vapeshop</title>
-    <link rel="stylesheet" href="../css/sales-management.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/sales-management.css">
+    <link rel="stylesheet" href="../css/sales-management-order-card.css">
+
 <script src="../js/store.js"></script>
 <script src="../js/fit-screen.js" defer></script>
 <script src="../js/app.js" defer></script>
+<link rel="stylesheet" href="../css/order-details-modal.css">
 </head>
 <body>
 
@@ -26,7 +29,7 @@
 
             <section class="summary-section">
                 <div class="section-heading">
-                    <h1>Today's Orders</h1>
+                    <h1>Today's Orders <span class="date-separator" aria-hidden="true">|</span> <span class="heading-date" id="ordersDate"></span></h1>
                     <p>Orders Summary</p>
                 </div>
 
@@ -55,11 +58,14 @@
 
             <div class="order-button-row">
                 <button class="new-order-button" id="newOrderButton" type="button">
-                    <span>New Order</span>
                     <span class="plus-icon" aria-hidden="true">+</span>
+                    <span>New Order</span>
                 </button>
 
                 <button class="view-all-orders-button" id="viewAllOrdersButton" type="button">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M8 6h12M8 12h12M8 18h12M3 6h.01M3 12h.01M3 18h.01" />
+                    </svg>
                     View All Orders
                 </button>
             </div>
@@ -106,6 +112,7 @@
 
             <div class="latest-heading">
                 <h2>Latest Orders</h2>
+                <a class="view-all-orders view-all-link" href="../pages/sales-management-view-all-orders.html">View All Orders →</a>
             </div>
 
             <div class="order-cards-grid" id="orderCardsGrid">
@@ -115,26 +122,9 @@
 
     </main>
 
-    <!-- Order Details Modal -->
-    <div class="modal-overlay" id="detailsModal">
-        <div class="modal details-modal">
-            <div class="modal-header">
-                <div>
-                    <h2>Order Details</h2>
-                    <p>Transaction information</p>
-                </div>
-
-                <button class="close-modal" id="closeDetailsButton" type="button">
-                    &times;
-                </button>
-            </div>
-
-            <div id="orderDetailsContent"></div>
-        </div>
-    </div>
-
     <div class="toast" id="toast"></div>
 
+    <script src="../js/order-details-modal.js"></script>
     <script src="../js/sales-management.js"></script>
 </body>
 </html>

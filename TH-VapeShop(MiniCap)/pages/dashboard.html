@@ -6,8 +6,8 @@
   <title>Dashboard | TH Vapeshop</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/dashboard.css">
 <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
 <script src="../js/store.js"></script>
 <script src="../js/fit-screen.js" defer></script>
 <script src="../js/app.js" defer></script>
@@ -79,19 +79,19 @@
           </div>
           <p class="new-order" id="recentOrdersSummary"></p>
 
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Item</th>
-                <th>Qty</th>
-                <th>Order Date</th>
-                <th>Amount</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="dashboardRecentOrders"></tbody>
-          </table>
+          <div class="orders-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Items</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Date/Time</th>
+                </tr>
+              </thead>
+              <tbody id="dashboardRecentOrders"></tbody>
+            </table>
+          </div>
         </section>
       </div>
 
@@ -101,7 +101,7 @@
         <!-- Alerts -->
         <section class="card alerts">
           <div class="card-head alerts-head">
-            <h2>ALERTS</h2>
+            <h2 class="card-title">Alerts</h2>
             <a href="../pages/inventory.html" class="go-link">Go to Inventory Hub Page &rarr;</a>
           </div>
 

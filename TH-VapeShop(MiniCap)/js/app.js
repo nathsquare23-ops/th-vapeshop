@@ -25,6 +25,21 @@
     return;
   }
 
+  var logoPreload = document.createElement("link");
+  logoPreload.rel = "preload";
+  logoPreload.as = "image";
+  logoPreload.href = rootPath + "assets/logo-small.png";
+  logoPreload.setAttribute("fetchpriority", "high");
+  document.head.appendChild(logoPreload);
+
+  var fontPreload = document.createElement("link");
+  fontPreload.rel = "preload";
+  fontPreload.as = "font";
+  fontPreload.type = "font/woff2";
+  fontPreload.href = "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hiA.woff2";
+  fontPreload.crossOrigin = "anonymous";
+  document.head.appendChild(fontPreload);
+
   function esc(text) {
     return String(text)
       .replace(/&/g, "&amp;")
@@ -38,28 +53,38 @@
       options = options || {};
       var old = document.querySelector(".thui-confirm-overlay");
       if (old) old.remove();
-      var tone = options.tone === "green" ? "green" : "red";
+      var tone = options.tone === "green" || options.tone === "blue" ? options.tone : "red";
+      var returnFocus = options.returnFocus;
       var overlay = document.createElement("div");
       overlay.className = "thui-confirm-overlay";
       overlay.setAttribute("role", "dialog");
       overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-labelledby", "thui-confirm-message");
       overlay.innerHTML =
-        '<div class="thui-confirm-card"><div class="thui-confirm-message"></div>' +
+        '<div class="thui-confirm-card"><div class="thui-confirm-message" id="thui-confirm-message"></div>' +
         '<div class="thui-confirm-actions"><button type="button" class="thui-confirm-cancel">Cancel</button>' +
         '<button type="button" class="thui-confirm-ok thui-confirm-' + tone + '">Confirm</button></div></div>';
       overlay.querySelector(".thui-confirm-message").textContent = options.message || "";
       document.body.appendChild(overlay);
       var cancel = overlay.querySelector(".thui-confirm-cancel");
       var ok = overlay.querySelector(".thui-confirm-ok");
+      var closed = false;
       function close() {
+        if (closed) return;
+        closed = true;
         overlay.remove();
         document.removeEventListener("keydown", onKey);
+        if (typeof options.onClose === "function") options.onClose();
+        if (returnFocus && typeof returnFocus.focus === "function") returnFocus.focus();
       }
       function onKey(event) {
         if (event.key === "Escape") close();
       }
       cancel.addEventListener("click", close);
       ok.addEventListener("click", function () {
+        if (closed) return;
+        cancel.disabled = true;
+        ok.disabled = true;
         close();
         if (typeof options.onConfirm === "function") options.onConfirm();
       });
@@ -67,7 +92,7 @@
         if (event.target === overlay) close();
       });
       document.addEventListener("keydown", onKey);
-      cancel.focus();
+      (options.focusConfirm ? ok : cancel).focus();
     },
     sortMenu: function (button, options, current, onSelect) {
       var parent = button.parentElement;
@@ -164,7 +189,7 @@
     brand.innerHTML =
       '<img src="' +
       rootPath +
-      'assets/logo-small.png" alt=""><span>TH Vapeshop</span>';
+      'assets/logo-small.png" alt="" width="58" height="58"><span>TH Vapeshop</span>';
     sidebar.appendChild(brand);
 
     var nav = document.createElement("nav");
@@ -182,7 +207,7 @@
       settings:
         '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4L5.5 15a8 8 0 0 1 0-1.9l-1.4-1.2 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.2a8 8 0 0 1-.1 1.9z"/></svg>',
       activity:
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
       logout:
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>',
     };
@@ -278,7 +303,7 @@
     user.innerHTML =
       '<img src="' +
       rootPath +
-      'assets/logo-small.png" alt="">' +
+      'assets/logo-small.png" alt="" width="60" height="60">' +
       "<span><strong>" + esc(displayName) + "</strong><small>" + esc(displayRole) + "</small></span>" +
       '<span class="app-user-chevron" aria-hidden="true">⌄</span>';
     userWrapper.appendChild(user);
@@ -375,9 +400,5 @@
     if (dot) dot.hidden = initialAlerts.length === 0;
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", addAppShell);
-  } else {
-    addAppShell();
-  }
+  addAppShell();
 })();

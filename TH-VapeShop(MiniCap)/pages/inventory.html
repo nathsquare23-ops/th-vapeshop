@@ -6,8 +6,8 @@
   <title>Inventory Hub | TH Vapeshop</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/inventory.css">
-<link rel="stylesheet" href="../css/style.css">
 <script src="../js/store.js"></script>
 <script src="../js/fit-screen.js" defer></script>
 <script src="../js/app.js" defer></script>
@@ -50,17 +50,21 @@
       <!-- Products table -->
       <section class="card products">
         <div class="products-head">
-          <h2>Products</h2>
+          <div class="products-title-row">
+            <h2 class="card-title">Products</h2>
+            <span class="product-count" id="inventoryProductCount" aria-label="Products"></span>
+          </div>
           <div class="actions">
-            <a href="../pages/inventory-hub-add-product.html" class="btn-blue">Add Product</a>
-            <a href="../pages/edit-product-list.html" class="btn-blue">Edit Product</a>
             <div class="search">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
               <input type="search" placeholder="Search products..." aria-label="Search products">
             </div>
-            <button type="button" class="btn-filter">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+            <button type="button" class="btn-filter" aria-pressed="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
               Filters
             </button>
+            <a href="../pages/inventory-hub-add-product.html" class="btn-blue btn-primary"><span class="button-icon" aria-hidden="true">+</span>Add Product</a>
+            <a href="../pages/edit-product-list.html" class="btn-blue btn-secondary">Edit Product</a>
           </div>
         </div>
 
@@ -91,8 +95,8 @@
       <!-- Recent activities -->
       <section class="card activities">
         <div class="act-head">
-          <h2>Recent Activities</h2>
-          <a href="../pages/activity-log.html">Go to Recent Activities Page &rarr;</a>
+          <h2 class="card-title">Recent Activities</h2>
+          <a href="../pages/activity-log.html">View all &rarr;</a>
         </div>
 
         <ul></ul>

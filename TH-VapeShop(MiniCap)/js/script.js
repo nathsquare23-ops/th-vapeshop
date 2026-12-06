@@ -51,6 +51,12 @@
       .replace(/"/g, "&quot;");
   }
 
+  function formatActivityText(text) {
+    return String(text || "").replace(/\border-[a-z0-9-]+/gi, function (id) {
+      return window.Store.formatOrderId(id);
+    });
+  }
+
   // Strip currency symbols and grouping separators before formatting.
   function parseNumber(text) {
     var n = parseFloat(String(text).replace(/[^0-9.]/g, ""));
@@ -213,8 +219,8 @@
         type: entry.type,
         productId: entry.productId,
         product: entry.productName,
-        full: entry.text,
-        short: entry.shortText || entry.text,
+        full: formatActivityText(entry.text),
+        short: formatActivityText(entry.shortText || entry.text),
         time: new Date(entry.createdAt).getTime()
       };
     });
@@ -296,7 +302,7 @@
     };
     var recentOrders = window.Store.getOrders().slice().sort(function (left, right) {
       return new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime();
-    }).slice(0, 3);
+    });
     var alerts = window.Store.getLowStock().slice().sort(function (left, right) {
       return Number(left.stock) - Number(right.stock);
     });
@@ -326,25 +332,50 @@
     if (outOfStockCount) outOfStockCount.textContent = String(stockStats.outOfStockCount || 0);
 
     var recentOrdersBody = $("#dashboardRecentOrders");
-    if (recentOrdersBody) {
-      recentOrdersBody.innerHTML = recentOrders.length ? recentOrders.map(function (order) {
+    var recentOrdersWrap = recentOrdersBody && recentOrdersBody.closest(".orders-table-wrap");
+    var recentSummary = $("#recentOrdersSummary");
+    var renderRecentOrders = function () {
+      if (!recentOrdersBody) return;
+      var tableHead = recentOrdersWrap && recentOrdersWrap.querySelector("thead");
+      var availableHeight = recentOrdersWrap
+        ? recentOrdersWrap.clientHeight - (tableHead ? tableHead.getBoundingClientRect().height : 0)
+        : 0;
+      var rowCount = Math.max(3, Math.min(10, Math.floor(availableHeight / 60)));
+      var visibleOrders = recentOrders.slice(0, rowCount);
+      recentOrdersBody.innerHTML = visibleOrders.length ? visibleOrders.map(function (order) {
         var items = Array.isArray(order.items) ? order.items : [];
         var itemNames = items.map(function (item) { return item.name; }).filter(Boolean).join(", ") || "—";
-        var quantity = items.reduce(function (sum, item) { return sum + (Number(item.quantity) || 0); }, 0);
         var date = new Date(order.createdAt);
-        var dateText = isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
+        var dateText = isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "short",
+          day: "numeric"
+        }) + " · " + date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
         var status = String(order.status || "In-Process");
-        var badge = status === "Completed" ? "approved" : "pending";
+        var statusClass = status.toLowerCase() === "completed" ? "completed" : "in-process";
         var total = Number.isFinite(Number(order.total)) ? Number(order.total) : items.reduce(function (sum, item) {
           return sum + (Number(item.quantity) || 0) * (Number(item.unitPrice) || 0);
         }, 0);
-        return "<tr><td class=\"muted\">" + esc(order.id) + "</td><td>" + esc(itemNames) + "</td><td>" +
-          quantity + "</td><td class=\"muted\">" + esc(dateText) + "</td><td>" + formatDashboardMoney(total) +
-          "</td><td><span class=\"badge " + badge + "\">" + esc(status) + "</span></td></tr>";
-      }).join("") : '<tr><td colspan="6" class="muted">No orders yet. Create one from New Order.</td></tr>';
+        return '<tr><td class="order-items" title="' + esc(itemNames) + '">' + esc(itemNames) +
+          '</td><td class="order-amount">' + formatDashboardMoney(total) +
+          '</td><td><span class="order-status ' + statusClass + '">' + esc(status) +
+          '</span></td><td class="order-date muted">' + esc(dateText) + "</td></tr>";
+      }).join("") : '<tr><td colspan="4" class="muted">No orders yet</td></tr>';
+      if (recentSummary) recentSummary.textContent = visibleOrders.length + " recent orders";
+    };
+    if (recentOrdersBody) {
+      renderRecentOrders();
+      if (recentOrdersWrap && typeof window.ResizeObserver === "function") {
+        var recentOrdersObserver = new window.ResizeObserver(renderRecentOrders);
+        recentOrdersObserver.observe(recentOrdersWrap);
+      } else {
+        var recentOrdersResizeTimer;
+        window.addEventListener("resize", function () {
+          window.clearTimeout(recentOrdersResizeTimer);
+          recentOrdersResizeTimer = window.setTimeout(renderRecentOrders, 100);
+        });
+      }
     }
-    var recentSummary = $("#recentOrdersSummary");
-    if (recentSummary) recentSummary.textContent = recentOrders.length + " recent orders";
 
     var alertsContainer = $("#dashboardAlerts");
     if (alertsContainer) {
@@ -422,6 +453,7 @@
     var currentPage = 1;
     var filterState = { Category: "All", Availability: "All", Min: "", Max: "" };
     var noResults = document.createElement("tr");
+    noResults.className = "no-results-row";
     var emptyCell = document.createElement("td");
 
     stats[0].textContent = inventoryStats.totalUnits.toLocaleString("en-PH");
@@ -461,6 +493,7 @@
       activityList.innerHTML = "";
       if (!entries.length) {
         var empty = document.createElement("li");
+        empty.className = "activity-empty";
         empty.textContent = "No activities yet.";
         activityList.appendChild(empty);
         return;
@@ -476,14 +509,14 @@
         type.className = "who";
         type.textContent = entry.userName || "System";
         text.className = "what";
-        text.textContent = entry.text || "";
+        text.textContent = formatActivityText(entry.text);
         date.className = "time";
         var createdAt = new Date(entry.createdAt);
         date.textContent = isNaN(createdAt.getTime())
           ? ""
-          : createdAt.toLocaleString("en-PH", {
-            year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit"
-          });
+          : createdAt.toLocaleDateString("en-US", {
+            year: "numeric", month: "short", day: "numeric"
+          }) + " · " + createdAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
         item.appendChild(avatar);
         item.appendChild(type);
         item.appendChild(text);
@@ -513,26 +546,39 @@
       currentPage = Math.min(currentPage, pageCount);
       var start = (currentPage - 1) * pageSize;
       var visible = matches.slice(start, start + pageSize);
+      var productCount = $("#inventoryProductCount");
+      if (productCount) {
+        productCount.textContent = matches.length.toLocaleString("en-PH");
+        productCount.setAttribute("aria-label", matches.length + " products");
+      }
       tbody.innerHTML = "";
       visible.forEach(function (product) {
         var availability = window.Store.availability(product);
+        var image = product.image || "../assets/logo-small.png";
+        var priceText = "₱" + (Number(product.price) || 0).toLocaleString("en-PH", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
         var created = new Date(product.createdAt);
         var dateText = isNaN(created.getTime()) ? "" : created.toLocaleDateString("en-PH", {
           year: "numeric", month: "long", day: "numeric"
         });
         var row = document.createElement("tr");
         row.innerHTML =
-          '<td class="left"><a href="../pages/product-overview.html?id=' + encodeURIComponent(product.id) + '" class="product-link">' + esc(product.name) + "</a></td>" +
-          "<td>" + esc(product.category) + "</td>" +
-          "<td>₱" + (Number(product.price) || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "</td>" +
+          '<td class="left"><div class="product-cell"><img class="product-thumb" src="' + esc(image) +
+          '" alt=""><a href="../pages/product-overview.html?id=' + encodeURIComponent(product.id) +
+          '" class="product-link" title="' + esc(product.name) + '">' + esc(product.name) + "</a></div></td>" +
+          '<td><span class="category-pill" title="' + esc(product.category) + '">' + esc(product.category) + "</span></td>" +
+          '<td title="' + esc(priceText) + '">' + priceText + "</td>" +
           "<td>" + esc(product.variation || "") + "</td>" +
           "<td>" + (Number(product.stock) || 0).toLocaleString("en-PH") + "</td>" +
-          '<td class="' + availabilityClass[availability] + '">' + availability + "</td>" +
-          '<td class="date">' + dateText + "</td>";
+          '<td class="' + availabilityClass[availability] + '"><span class="availability-badge">' + availability + "</span></td>" +
+          '<td class="date" title="' + esc(dateText) + '">' + dateText + "</td>";
         tbody.appendChild(row);
       });
       if (!matches.length) {
         noResults.innerHTML = "";
+        emptyCell.colSpan = 7;
         emptyCell.textContent = products.length
           ? "No products match your search or filters."
           : "No products yet. Click Add Product to get started.";
@@ -610,8 +656,8 @@
     function markInventoryFilters() {
       var active = filterState.Category !== "All" || filterState.Availability !== "All" ||
         filterState.Min !== "" || filterState.Max !== "";
-      filterButton.style.borderColor = active ? "#1565d8" : "";
-      filterButton.style.color = active ? "#1565d8" : "";
+      filterButton.classList.toggle("active", active);
+      filterButton.setAttribute("aria-pressed", String(active));
     }
 
     if (search) {
@@ -641,6 +687,17 @@
     renderRecent();
     markInventoryFilters();
     renderProducts();
+
+    var inventoryUrl = new URL(window.location.href);
+    if (inventoryUrl.searchParams.get("productAdded") === "1") {
+      inventoryUrl.searchParams.delete("productAdded");
+      window.history.replaceState(
+        window.history.state,
+        "",
+        inventoryUrl.pathname + inventoryUrl.search + inventoryUrl.hash
+      );
+      toast("Product added successfully.");
+    }
   }
 
   // ---------------------------------------------------------------
@@ -650,8 +707,11 @@
     var search = $(".search input");
     var table = $(".pl-table");
     var emptyState = $(".pl-empty");
+    var countChip = $("#plProductCount");
+    var showingCount = $("#plShowingCount");
+    var filterButton = $(".pl-filters");
     var products = window.Store.getProducts();
-    var pageSize = 5;
+    var pageSize = 8;
     var currentPage = 1;
     var filterState = { Category: "All", Availability: "All" };
     var classOf = { "In-stock": "in", "Out of stock": "out", "Low stock": "low" };
@@ -672,26 +732,58 @@
       var matches = filteredProducts();
       var pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
       currentPage = Math.min(currentPage, pageCount);
+      var start = (currentPage - 1) * pageSize;
+      var visible = matches.slice(start, start + pageSize);
       $$(".pl-row:not(.pl-head)", table).forEach(function (row) { row.remove(); });
       emptyState.hidden = matches.length > 0;
+      if (countChip) {
+        countChip.textContent = matches.length.toLocaleString("en-PH") +
+          (matches.length === 1 ? " product" : " products");
+      }
+      if (showingCount) {
+        showingCount.textContent = "Showing " + visible.length.toLocaleString("en-PH") +
+          " of " + matches.length.toLocaleString("en-PH") + " products";
+      }
       if (!matches.length) {
-        emptyState.textContent = products.length ? "No products match the selected filters." : "No products yet.";
+        emptyState.innerHTML =
+          '<div class="pl-empty-content">' +
+          '<svg class="pl-empty-icon" viewBox="0 0 24 24" aria-hidden="true">' +
+          '<circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5M8 10.8h5.6"></path></svg>' +
+          '<p class="pl-empty-message">No products found</p>' +
+          '<button class="pl-clear-filters" type="button">Clear filters</button>' +
+          '</div>';
       }
 
-      matches.slice((currentPage - 1) * pageSize, currentPage * pageSize).forEach(function (product, index) {
+      visible.forEach(function (product, index) {
         var availability = window.Store.availability(product);
+        var category = String(product.category || "Other");
+        var image = esc(product.image || "../assets/logo-small.png").replace(/'/g, "&#39;");
+        var price = "₱" + (Number(product.price) || 0).toLocaleString("en-PH", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
         var row = document.createElement("div");
         row.className = "pl-row";
-        if ((currentPage - 1) * pageSize + index === matches.length - 1) row.classList.add("last");
+        if (start + index === matches.length - 1) row.classList.add("last");
         row.innerHTML =
-          '<div class="pl-first"><span class="pl-num">' + ((currentPage - 1) * pageSize + index + 1) + '.</span><img src="../assets/logo-small.png" alt=""></div>' +
-          "<span>" + esc(product.name) + "</span>" +
-          "<span>" + esc(product.category) + "</span>" +
-          "<span>₱" + (Number(product.price) || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "</span>" +
-          "<span>" + (Number(product.stock) || 0).toLocaleString("en-PH") + "</span>" +
-          '<span class="' + classOf[availability] + '">' + availability + "</span>" +
-          '<div class="pl-action"><a href="../pages/edit-product.html?id=' + encodeURIComponent(product.id) + '" class="pl-edit">Edit Product</a></div>';
+          '<div class="pl-first"><span class="pl-num">' + (start + index + 1) + '.</span></div>' +
+          '<div class="pl-product"><img class="pl-product-thumb" src="' + image + '" alt=""><span class="pl-product-name">' +
+          esc(product.name) + "</span></div>" +
+          '<span><span class="category-pill pl-category-pill">' + esc(category) + "</span></span>" +
+          '<span class="pl-price">' + price + "</span>" +
+          '<span class="pl-quantity">' + (Number(product.stock) || 0).toLocaleString("en-PH") + "</span>" +
+          '<span class="pl-availability ' + classOf[availability] + '"><span class="availability-badge">' +
+          availability + "</span></span>" +
+          '<div class="pl-action"><a href="../pages/edit-product.html?id=' + encodeURIComponent(product.id) +
+          '" class="pl-edit">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.5-1 10.2-10.2a2.1 2.1 0 0 0-3-3L5.5 15.9 4 20Z"/></svg>' +
+          "<span>Edit Product</span></a></div>";
         table.appendChild(row);
+        var thumbnail = $(".pl-product-thumb", row);
+        thumbnail.onerror = function () {
+          thumbnail.onerror = null;
+          thumbnail.src = "../assets/logo-small.png";
+        };
       });
 
       $(".pl-page-text").textContent = "Page " + currentPage + " of " + pageCount;
@@ -707,8 +799,28 @@
       { name: "Availability", options: ["All", "In-stock", "Out of stock", "Low stock"] }
     ], function (state) {
       filterState = state;
+      var filtersActive = state.Category !== "All" || state.Availability !== "All";
+      filterButton.classList.toggle("active", filtersActive);
+      filterButton.setAttribute("aria-pressed", String(filtersActive));
+      filterButton.style.borderColor = "";
+      filterButton.style.color = "";
       currentPage = 1;
       render();
+    });
+
+    emptyState.addEventListener("click", function (event) {
+      if (!event.target.closest(".pl-clear-filters")) return;
+      if (search) search.value = "";
+      filterState.Category = "All";
+      filterState.Availability = "All";
+      filterButton.classList.remove("active");
+      filterButton.setAttribute("aria-pressed", "false");
+      filterButton.style.borderColor = "";
+      filterButton.style.color = "";
+      currentPage = 1;
+      closePopover();
+      render();
+      if (search) search.focus();
     });
 
     if (search) {
@@ -748,6 +860,11 @@
     var unitsInput = $("#units");
     var alertInput = $("#alert");
     var currentValues = $$(".r-value"); // [0] = current price, [1] = current units
+    var numericFields = [
+      { input: priceInput, error: $("#priceError"), kind: "price", message: "Enter a valid price (0 or more)." },
+      { input: unitsInput, error: $("#unitsError"), kind: "integer", message: "Enter a whole number of units (0 or more)." },
+      { input: alertInput, error: $("#alertError"), kind: "integer", message: "Enter a whole low-stock threshold (0 or more)." }
+    ];
 
     if (!product) {
       $(".ep-header h1").textContent = "Product not found";
@@ -764,14 +881,21 @@
     catInput.value = product.category || "";
     varInput.value = product.variation || "";
     brandInput.value = product.brand || "";
-    currentValues[0].textContent = "₱" + (Number(product.price) || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    currentValues[1].textContent = (Number(product.stock) || 0).toLocaleString("en-PH");
-    priceInput.value = Number(product.price) || 0;
-    unitsInput.value = Number(product.stock) || 0;
-    alertInput.value = product.lowStockThreshold === null || product.lowStockThreshold === undefined ||
-      !Number.isFinite(Number(product.lowStockThreshold)) ? "" : Number(product.lowStockThreshold);
+    var currentPrice = window.NumericFieldValidation.safeNonNegative(product.price);
+    var currentUnits = window.NumericFieldValidation.safeNonNegative(product.stock);
+    var currentAlert = window.NumericFieldValidation.safeNonNegative(product.lowStockThreshold);
+    currentValues[0].textContent = "₱" + currentPrice.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    currentValues[1].textContent = currentUnits.toLocaleString("en-PH");
+    priceInput.value = currentPrice;
+    unitsInput.value = currentUnits;
+    alertInput.value = currentAlert;
+    numericFields.forEach(function (field) {
+      field.lastValid = String(field.input.value);
+    });
     var overviewUrl = "../pages/product-overview.html?id=" + encodeURIComponent(product.id);
-    $(".btn-cancel").href = overviewUrl;
+    var productListUrl = "../pages/edit-product-list.html";
+    $(".ep-back").href = productListUrl;
+    $(".btn-cancel").href = productListUrl;
     $(".btn-save").href = overviewUrl;
 
     // --- Upload / Remove photo ---
@@ -786,26 +910,51 @@
     };
     var picker = document.createElement("input");
     picker.type = "file";
-    picker.accept = "image/*";
+    picker.accept = "image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif";
+    var pendingImage = product.image || placeholder;
+    var imageRemoved = false;
 
     $(".upload").addEventListener("click", function (e) {
       e.preventDefault();
+      picker.value = "";
       picker.click();
     });
 
     picker.addEventListener("change", function () {
       var file = picker.files[0];
       if (!file) return;
+      var allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+      if (allowedTypes.indexOf(file.type) === -1) {
+        toast("Please choose a JPG, JPEG, PNG, WEBP, or GIF image.");
+        picker.value = "";
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        toast("The selected image exceeds the 2MB limit.");
+        picker.value = "";
+        return;
+      }
       var reader = new FileReader();
-      reader.onload = function () { photo.src = reader.result; };
+      reader.onload = function () {
+        pendingImage = String(reader.result || placeholder);
+        imageRemoved = false;
+        photo.src = pendingImage;
+        photo.alt = product.name || "Selected product image";
+      };
+      reader.onerror = function () {
+        toast("Could not read the selected image.");
+      };
       reader.readAsDataURL(file);
+      picker.value = "";
     });
 
     $(".remove").addEventListener("click", function (e) {
       e.preventDefault();
-      photo.src = "data:image/svg+xml;utf8," + encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="110" height="110"><rect width="110" height="110" fill="#e5e5e5"/></svg>'
-      );
+      imageRemoved = true;
+      pendingImage = placeholder;
+      picker.value = "";
+      photo.src = placeholder;
+      photo.alt = "No product image available";
     });
 
     // --- Save button ---
@@ -815,22 +964,131 @@
       toast(message);
     }
 
-    [nameInput, priceInput, unitsInput, alertInput].forEach(function (input) {
+    function numericErrorMessage(field, code) {
+      if (code === "negative") return "Value cannot be negative.";
+      if (code === "integer") return "Enter a whole number.";
+      if (code === "precision") return "Use no more than 2 decimal places.";
+      return field.message;
+    }
+
+    function clearNumericError(field) {
+      field.error.textContent = "";
+      field.input.style.borderColor = "";
+    }
+
+    function showNumericError(field, message) {
+      field.error.textContent = message;
+      field.input.style.borderColor = "#e11d1d";
+    }
+
+    function syncMinusButton(input) {
+      var minusButton = document.querySelector('.step[data-target="' + input.id + '"][data-step="-1"]');
+      if (!minusButton) return;
+      var value = Number(input.value);
+      var atMinimum = !Number.isFinite(value) || value <= 0;
+      minusButton.disabled = atMinimum;
+      minusButton.setAttribute("aria-disabled", atMinimum ? "true" : "false");
+    }
+
+    numericFields.forEach(function (field) {
+      field.input.addEventListener("keydown", function (event) {
+        if (["-", "+", "e", "E"].indexOf(event.key) !== -1) event.preventDefault();
+      });
+      field.input.addEventListener("wheel", function (event) {
+        event.preventDefault();
+      }, { passive: false });
+      field.input.addEventListener("paste", function (event) {
+        event.preventDefault();
+        var pasted = event.clipboardData ? event.clipboardData.getData("text") : "";
+        field.input.value = window.NumericFieldValidation.sanitize(pasted, field.kind);
+        field.input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      field.input.addEventListener("input", function () {
+        if (!field.input.validity.badInput) {
+          field.input.value = window.NumericFieldValidation.sanitize(field.input.value, field.kind);
+        }
+        var code = field.input.validity.badInput
+          ? "invalid"
+          : window.NumericFieldValidation.validate(field.input.value, field.kind);
+        if (!code) {
+          field.lastValid = field.input.value;
+          clearNumericError(field);
+        } else if (code !== "empty") {
+          showNumericError(field, numericErrorMessage(field, code));
+        } else {
+          clearNumericError(field);
+        }
+        syncMinusButton(field.input);
+      });
+      field.input.addEventListener("blur", function () {
+        var code = field.input.validity.badInput
+          ? "invalid"
+          : window.NumericFieldValidation.validate(field.input.value, field.kind);
+        if (code) {
+          field.input.value = field.lastValid || "0";
+          showNumericError(field, numericErrorMessage(field, code));
+        } else {
+          field.lastValid = field.input.value;
+          clearNumericError(field);
+        }
+        syncMinusButton(field.input);
+      });
+      syncMinusButton(field.input);
+    });
+
+    [nameInput, catInput, varInput, brandInput].forEach(function (input) {
       input.addEventListener("input", function () { input.style.borderColor = ""; });
     });
 
-    $(".btn-save").addEventListener("click", function (e) {
-      e.preventDefault();
+    document.querySelectorAll(".step").forEach(function (button) {
+      button.addEventListener("click", function () {
+        if (button.disabled || button.getAttribute("aria-disabled") === "true") return;
+        var input = document.getElementById(button.dataset.target);
+        if (!input) return;
+        var current = Number(input.value);
+        var base = Number.isFinite(current) && current >= 0 ? current : 0;
+        var step = Number(button.dataset.step);
+        if (step < 0 && base <= 0) {
+          syncMinusButton(input);
+          return;
+        }
+        var next = Math.max(0, base + step);
+        input.value = input.id === "price" ? next.toFixed(2) : String(Math.round(next));
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    });
 
+    function validateNumericFields() {
+      var firstInvalid = null;
+      numericFields.forEach(function (field) {
+        var code = field.input.validity.badInput
+          ? "invalid"
+          : window.NumericFieldValidation.validate(field.input.value, field.kind);
+        if (code) {
+          showNumericError(field, numericErrorMessage(field, code));
+          firstInvalid = firstInvalid || field;
+        } else {
+          field.lastValid = field.input.value;
+          clearNumericError(field);
+        }
+        syncMinusButton(field.input);
+      });
+      if (firstInvalid) {
+        firstInvalid.input.focus();
+        return false;
+      }
+      return true;
+    }
+
+    function saveProductChanges() {
       var name = nameInput.value.trim();
-      var price = parseFloat(priceInput.value);
-      var units = parseInt(unitsInput.value, 10);
-      var alertLevel = parseInt(alertInput.value, 10);
 
       if (!name) return bad(nameInput, "Product name can't be empty.");
-      if (isNaN(price) || price < 0) return bad(priceInput, "Please enter a valid price (0 or more).");
-      if (isNaN(units) || units < 0) return bad(unitsInput, "Units can't be negative.");
-      if (isNaN(alertLevel) || alertLevel < 0) return bad(alertInput, "Low stock level can't be negative.");
+      if (!validateNumericFields()) return;
+
+      var price = Number(priceInput.value);
+      var units = Number(unitsInput.value);
+      var alertLevel = Number(alertInput.value);
 
       var changes = {
         name: name,
@@ -839,7 +1097,8 @@
         brand: brandInput.value.trim(),
         price: price,
         stock: units,
-        lowStockThreshold: alertLevel
+        lowStockThreshold: alertLevel,
+        image: imageRemoved ? placeholder : pendingImage
       };
       var result = window.Store.updateProduct(productId, changes);
       if (!result.ok) {
@@ -847,6 +1106,22 @@
         return;
       }
       location.href = "../pages/product-overview.html?id=" + encodeURIComponent(productId);
+    }
+
+    var saveDialog = $("#saveProductConfirmDialog");
+    $(".btn-save").addEventListener("click", function (e) {
+      e.preventDefault();
+      if (!validateNumericFields()) return;
+      saveDialog.showModal();
+    });
+
+    $("#cancelSaveProduct").addEventListener("click", function () {
+      saveDialog.close();
+    });
+
+    $("#confirmSaveProduct").addEventListener("click", function () {
+      saveDialog.close();
+      saveProductChanges();
     });
   }
 
@@ -879,7 +1154,9 @@
     overviewCard.hidden = false;
     notFound.hidden = true;
     $(".ph-title").textContent = displayValue(product.name);
-    editButton.href = "../pages/edit-product.html?id=" + encodeURIComponent(product.id);
+    var editProductUrl = "../pages/edit-product.html?id=" + encodeURIComponent(product.id);
+    $(".go-back").href = editProductUrl;
+    editButton.href = editProductUrl;
     $$(".ph-tabs .tab").forEach(function (tab, index) {
       tab.href = "../pages/" + (index === 0 ? "product-overview.html" : "product-history.html") +
         "?id=" + encodeURIComponent(product.id);
@@ -1051,8 +1328,231 @@
   function activityLogPage() {
     var list = $(".al-list");
     var search = $(".al-search input");
-    var filterState = { Date: "All" };
+    var countChip = $(".al-count-chip");
+    var showingCount = $(".al-showing");
+    var dateRangeControl = $(".date-range-control");
+    var dateRangeButton = $("#dateRangeButton");
+    var dateRangeLabel = $("#dateRangeLabel");
+    var clearDateRangeButton = $("#clearDateRangeButton");
+    var dateFrom = "";
+    var dateTo = "";
+    var dateRangePanel = null;
 
+    function appendEmphasizedText(container, text, productName) {
+      var matches = [];
+      var orderIds = /#[A-Z0-9-]+/gi;
+      var match;
+
+      while ((match = orderIds.exec(text)) !== null) {
+        matches.push({ start: match.index, end: match.index + match[0].length });
+      }
+
+      var name = String(productName || "");
+      if (name) {
+        var nameIndex = text.indexOf(name);
+        while (nameIndex !== -1) {
+          matches.push({ start: nameIndex, end: nameIndex + name.length });
+          nameIndex = text.indexOf(name, nameIndex + name.length);
+        }
+      }
+
+      matches.sort(function (a, b) {
+        return a.start - b.start || b.end - a.end;
+      });
+
+      var position = 0;
+      matches.forEach(function (item) {
+        if (item.start < position) return;
+        container.appendChild(document.createTextNode(text.slice(position, item.start)));
+        var strong = document.createElement("strong");
+        strong.textContent = text.slice(item.start, item.end);
+        container.appendChild(strong);
+        position = item.end;
+      });
+      container.appendChild(document.createTextNode(text.slice(position)));
+    }
+
+    var actionIcons = {
+      created: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+      updated: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16z"/></svg>',
+      added: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+      completed: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>',
+      deleted: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+      neutral: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 1.5"/></svg>'
+    };
+
+    function formatDateRangeValue(value) {
+      return new Date(value + "T00:00:00").toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      });
+    }
+
+    function updateDateRangeControl() {
+      var hasDateRange = Boolean(dateFrom || dateTo);
+      var label = "Date Range";
+      if (dateFrom && dateTo && dateFrom === dateTo) {
+        label = formatDateRangeValue(dateFrom);
+      } else if (hasDateRange) {
+        label = (dateFrom ? formatDateRangeValue(dateFrom) : "Any date") + " – " +
+          (dateTo ? formatDateRangeValue(dateTo) : "Any date");
+      }
+      dateRangeControl.classList.toggle("has-clear", hasDateRange);
+      dateRangeButton.classList.toggle("is-active", hasDateRange);
+      dateRangeButton.setAttribute("aria-expanded", String(Boolean(dateRangePanel)));
+      dateRangeLabel.textContent = label;
+      clearDateRangeButton.hidden = !hasDateRange;
+    }
+
+    function closeDateRangePanel() {
+      if (!dateRangePanel) return;
+      dateRangePanel.remove();
+      dateRangePanel = null;
+      document.removeEventListener("click", onDateRangeOutsideClick);
+      document.removeEventListener("keydown", onDateRangeKeydown);
+      updateDateRangeControl();
+      dateRangeButton.focus();
+    }
+
+    function onDateRangeOutsideClick(event) {
+      if (dateRangeControl.contains(event.target)) return;
+      closeDateRangePanel();
+    }
+
+    function onDateRangeKeydown(event) {
+      if (event.key === "Escape") closeDateRangePanel();
+    }
+
+    function updateDateRangeValidation(panel) {
+      var startInput = panel.querySelector("#dateRangeStart");
+      var endInput = panel.querySelector("#dateRangeEnd");
+      var error = panel.querySelector(".date-range-error");
+      var applyButton = panel.querySelector(".date-range-apply");
+      var invalid = Boolean(startInput.value && endInput.value && startInput.value > endInput.value);
+      error.textContent = invalid ? "Start date can't be after end date." : "";
+      startInput.setAttribute("aria-invalid", String(invalid));
+      endInput.setAttribute("aria-invalid", String(invalid));
+      applyButton.disabled = invalid;
+      return !invalid;
+    }
+
+    function openDateRangePanel() {
+      if (dateRangePanel) {
+        closeDateRangePanel();
+        return;
+      }
+
+      dateRangePanel = document.createElement("div");
+      dateRangePanel.className = "date-range-panel";
+      dateRangePanel.id = "dateRangePanel";
+      dateRangePanel.setAttribute("role", "dialog");
+      dateRangePanel.setAttribute("aria-label", "Select date range");
+      dateRangePanel.innerHTML =
+        '<div class="date-range-presets">' +
+          '<button type="button" class="date-range-preset" data-preset="today">Today</button>' +
+          '<button type="button" class="date-range-preset" data-preset="yesterday">Yesterday</button>' +
+          '<button type="button" class="date-range-preset" data-preset="last-7-days">Last 7 Days</button>' +
+          '<button type="button" class="date-range-preset" data-preset="this-month">This Month</button>' +
+          '<button type="button" class="date-range-preset" data-preset="last-month">Last Month</button>' +
+          '<button type="button" class="date-range-preset" data-preset="all-time">All Time</button>' +
+        '</div>' +
+        '<div class="date-range-fields">' +
+          '<label class="date-range-field" for="dateRangeStart">Start date' +
+            '<input id="dateRangeStart" type="date"></label>' +
+          '<label class="date-range-field" for="dateRangeEnd">End date' +
+            '<input id="dateRangeEnd" type="date"></label>' +
+        '</div>' +
+        '<p class="date-range-error" role="status" aria-live="polite"></p>' +
+        '<div class="date-range-actions">' +
+          '<button type="button" class="date-range-clear-action">Clear</button>' +
+          '<button type="button" class="date-range-apply">Apply</button>' +
+        '</div>';
+      dateRangePanel.querySelector("#dateRangeStart").value = dateFrom;
+      dateRangePanel.querySelector("#dateRangeEnd").value = dateTo;
+      dateRangeControl.appendChild(dateRangePanel);
+      updateDateRangeControl();
+
+      dateRangePanel.addEventListener("input", function (event) {
+        if (event.target.matches("input[type='date']")) {
+          dateRangePanel.querySelectorAll(".date-range-preset").forEach(function (preset) {
+            preset.classList.remove("is-selected");
+          });
+          updateDateRangeValidation(dateRangePanel);
+        }
+      });
+      dateRangePanel.addEventListener("change", function (event) {
+        if (event.target.matches("input[type='date']")) {
+          updateDateRangeValidation(dateRangePanel);
+        }
+      });
+      dateRangePanel.addEventListener("click", function (event) {
+        var presetButton = event.target.closest("[data-preset]");
+        if (presetButton) {
+          var today = new Date();
+          today.setHours(0, 0, 0, 0);
+          var start = "";
+          var end = "";
+
+          function toInputDate(date) {
+            return date.getFullYear() + "-" +
+              String(date.getMonth() + 1).padStart(2, "0") + "-" +
+              String(date.getDate()).padStart(2, "0");
+          }
+
+          switch (presetButton.dataset.preset) {
+            case "today":
+              start = end = toInputDate(today);
+              break;
+            case "yesterday":
+              today.setDate(today.getDate() - 1);
+              start = end = toInputDate(today);
+              break;
+            case "last-7-days":
+              var weekStart = new Date(today);
+              weekStart.setDate(weekStart.getDate() - 6);
+              start = toInputDate(weekStart);
+              end = toInputDate(today);
+              break;
+            case "this-month":
+              start = toInputDate(new Date(today.getFullYear(), today.getMonth(), 1));
+              end = toInputDate(today);
+              break;
+            case "last-month":
+              start = toInputDate(new Date(today.getFullYear(), today.getMonth() - 1, 1));
+              end = toInputDate(new Date(today.getFullYear(), today.getMonth(), 0));
+              break;
+          }
+
+          dateRangePanel.querySelector("#dateRangeStart").value = start;
+          dateRangePanel.querySelector("#dateRangeEnd").value = end;
+          dateRangePanel.querySelectorAll(".date-range-preset").forEach(function (preset) {
+            preset.classList.toggle("is-selected", preset === presetButton);
+          });
+          updateDateRangeValidation(dateRangePanel);
+          return;
+        }
+
+        if (event.target.closest(".date-range-clear-action")) {
+          dateFrom = "";
+          dateTo = "";
+          applyFilters();
+          closeDateRangePanel();
+        } else if (event.target.closest(".date-range-apply")) {
+          if (!updateDateRangeValidation(dateRangePanel)) return;
+          dateFrom = dateRangePanel.querySelector("#dateRangeStart").value;
+          dateTo = dateRangePanel.querySelector("#dateRangeEnd").value;
+          applyFilters();
+          closeDateRangePanel();
+        }
+      });
+
+      document.addEventListener("click", onDateRangeOutsideClick);
+      document.addEventListener("keydown", onDateRangeKeydown);
+      dateRangePanel.querySelector(".date-range-preset").focus();
+    }
+
+    var rows = document.createDocumentFragment();
     window.Store.getActivity().forEach(function (entry) {
       var row = document.createElement("div");
       row.className = "al-row";
@@ -1060,50 +1560,102 @@
       var user = document.createElement("div");
       user.className = "c-user";
       var avatar = document.createElement("img");
+      avatar.setAttribute("width", "40");
+      avatar.setAttribute("height", "40");
+      avatar.loading = "eager";
+      avatar.decoding = "async";
+      avatar.onerror = function () {
+        avatar.onerror = null;
+        avatar.src = "../assets/logo-big.png";
+      };
       avatar.src = "../assets/logo-small.png";
       avatar.alt = "";
       var actor = document.createElement("span");
+      actor.className = "al-user-name";
       actor.textContent = entry.userName || "System";
-      user.append(avatar, actor);
+      actor.title = actor.textContent;
+      user.appendChild(avatar);
+
+      var sourceText = String(entry.text || "");
+      var actionType = "neutral";
+      if (/\bcompleted\b/i.test(sourceText)) actionType = "completed";
+      else if (/\bcreated\b/i.test(sourceText)) actionType = "created";
+      else if (/\bupdated\b/i.test(sourceText)) actionType = "updated";
+      else if (/\badded\b/i.test(sourceText)) actionType = "added";
+      else if (/\bdeleted\b|\bremoved\b/i.test(sourceText)) actionType = "deleted";
+      row.classList.add("action-" + actionType);
+
       var activity = document.createElement("p");
       activity.className = "c-activity";
-      activity.textContent = entry.text || "";
+      var formattedText = formatActivityText(sourceText);
+      activity.title = formattedText;
+      var activityIcon = document.createElement("span");
+      activityIcon.className = "al-action-icon";
+      activityIcon.setAttribute("aria-hidden", "true");
+      activityIcon.innerHTML = actionIcons[actionType];
+      var activityCopy = document.createElement("span");
+      activityCopy.className = "al-activity-copy";
+      appendEmphasizedText(activityCopy, formattedText, entry.productName);
+      activity.append(activityIcon, activityCopy);
+      var content = document.createElement("div");
+      content.className = "al-entry-content";
+      var meta = document.createElement("div");
+      meta.className = "al-entry-meta";
       var date = document.createElement("span");
       date.className = "c-date";
       var createdAt = new Date(entry.createdAt);
-      date.textContent = isNaN(createdAt.getTime()) ? "—" : createdAt.toLocaleString("en-PH", {
+      date.textContent = isNaN(createdAt.getTime()) ? "—" : createdAt.toLocaleDateString("en-US", {
         year: "numeric",
-        month: "long",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit"
-      });
-      row.append(user, activity, date);
-      list.appendChild(row);
+        month: "short",
+        day: "numeric"
+      }) + " · " + createdAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      date.title = date.textContent;
+      meta.append(actor, document.createTextNode(" · "), date);
+      content.append(activity, meta);
+      row.append(user, content);
+      rows.appendChild(row);
     });
+    list.appendChild(rows);
 
     var noResults = document.createElement("div");
-    noResults.textContent = "No activity found.";
-    noResults.style.cssText = "display:none;padding:40px;text-align:center;font-size:22px;color:#777;";
+    noResults.className = "al-empty";
+    noResults.style.display = "none";
+    var emptyIcon = document.createElement("span");
+    emptyIcon.className = "al-empty-icon";
+    emptyIcon.setAttribute("aria-hidden", "true");
+    emptyIcon.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+    var emptyMessage = document.createElement("p");
+    emptyMessage.className = "al-empty-message";
+    emptyMessage.textContent = "No activities found";
+    var clearFilters = document.createElement("button");
+    clearFilters.type = "button";
+    clearFilters.className = "al-clear-filters";
+    clearFilters.textContent = "Clear filters";
+    clearFilters.addEventListener("click", function () {
+      search.value = "";
+      dateFrom = "";
+      dateTo = "";
+      if (dateRangePanel) closeDateRangePanel();
+      else updateDateRangeControl();
+      applyFilters();
+    });
+    noResults.append(emptyIcon, emptyMessage, clearFilters);
     list.appendChild(noResults);
+    var totalCount = $$(".al-row", list).length;
+    countChip.textContent = totalCount + " " + (totalCount === 1 ? "activity" : "activities");
 
     function applyFilters() {
       var q = search.value.trim().toLowerCase();
       var shown = [];
-      var now = new Date();
-      var today = new Date(now);
-      today.setHours(0, 0, 0, 0);
-      var tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      var sevenDaysAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+      var startTime = dateFrom ? new Date(dateFrom + "T00:00:00").getTime() : null;
+      var endTime = dateTo ? new Date(dateTo + "T23:59:59.999").getTime() : null;
 
       $$(".al-row", list).forEach(function (row) {
         var timestamp = new Date(row.dataset.createdAt).getTime();
         var validDate = !isNaN(timestamp);
-        var matchesDate = filterState.Date === "All" ||
-          (filterState.Date === "Today" && validDate && timestamp >= today.getTime() && timestamp < tomorrow.getTime()) ||
-          (filterState.Date === "Last 7 days" && validDate && timestamp >= sevenDaysAgo && timestamp <= now.getTime()) ||
-          (filterState.Date === "Older" && validDate && timestamp < sevenDaysAgo);
+        var matchesDate = startTime === null && endTime === null ||
+          validDate && (startTime === null || timestamp >= startTime) &&
+          (endTime === null || timestamp <= endTime);
         var okSearch = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
         var show = okSearch && matchesDate;
         row.style.display = show ? "" : "none";
@@ -1111,34 +1663,51 @@
       });
 
       reshade(shown);
-      noResults.style.display = shown.length === 0 ? "block" : "none";
+      noResults.style.display = shown.length === 0 ? "flex" : "none";
+      countChip.textContent = shown.length + " " + (shown.length === 1 ? "activity" : "activities");
+      showingCount.textContent = "Showing " + shown.length + " of " + totalCount +
+        " " + (totalCount === 1 ? "activity" : "activities");
     }
 
-    filterState = makeFilter($(".al-filters"), [
-      { name: "Date", options: ["All", "Today", "Last 7 days", "Older"] }
-    ], function (state) {
-      filterState = state;
+    dateRangeButton.addEventListener("click", openDateRangePanel);
+    clearDateRangeButton.addEventListener("click", function () {
+      dateFrom = "";
+      dateTo = "";
+      if (dateRangePanel) closeDateRangePanel();
+      else {
+        updateDateRangeControl();
+        dateRangeButton.focus();
+      }
       applyFilters();
     });
 
     search.addEventListener("input", applyFilters);
+    updateDateRangeControl();
     applyFilters();
   }
 
   // ---------------------------------------------------------------
   // 13. START: run the code for the page that is open
   // ---------------------------------------------------------------
-  if (page === "index.html") {
-    loginPage();
-  } else {
-    setupSharedParts();
+  function startPage() {
+    if (page === "index.html") {
+      loginPage();
+    } else {
+      setupSharedParts();
+    }
+
+    if (page === "dashboard.html") dashboardPage();
+    if (page === "inventory.html") inventoryPage();
+    if (page === "edit-product-list.html") editProductListPage();
+    if (page === "edit-product.html") editProductPage();
+    if (page === "product-overview.html") productOverviewPage();
+    if (page === "product-history.html") productHistoryPage();
+    if (page === "activity-log.html") activityLogPage();
   }
 
-  if (page === "dashboard.html") dashboardPage();
-  if (page === "inventory.html") inventoryPage();
-  if (page === "edit-product-list.html") editProductListPage();
-  if (page === "edit-product.html") editProductPage();
-  if (page === "product-overview.html") productOverviewPage();
-  if (page === "product-history.html") productHistoryPage();
-  if (page === "activity-log.html") activityLogPage();
+  if (page === "index.html" || document.body.classList.contains("app-view")) {
+    startPage();
+  } else {
+    document.addEventListener("DOMContentLoaded", startPage, { once: true });
+  }
 })();

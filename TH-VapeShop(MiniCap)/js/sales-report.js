@@ -1,4 +1,5 @@
 document.addEventListener("DOMContentLoaded", function () {
+    const MAX_PREVIEW_ORDERS = 5;
     const periodButtons = Array.from(document.querySelectorAll(".period-filter button"));
     const chartYAxis = document.getElementById("chartYAxis");
     const chartXAxis = document.getElementById("chartXAxis");
@@ -29,6 +30,18 @@ document.addEventListener("DOMContentLoaded", function () {
             year: "numeric",
             month: "long",
             day: "numeric",
+            hour: "numeric",
+            minute: "2-digit"
+        });
+    }
+
+    function orderDateDisplay(value) {
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "short",
+            day: "numeric"
+        }) + " · " + date.toLocaleTimeString("en-US", {
             hour: "numeric",
             minute: "2-digit"
         });
@@ -111,7 +124,7 @@ document.addEventListener("DOMContentLoaded", function () {
         groups.forEach(function (group, index) {
             const height = (group.value / chartScale) * 250;
             const x = slot * index + (slot - barWidth) / 2;
-            const y = 280 - height;
+            const y = 300 - height;
             const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
             rect.setAttribute("x", x);
             rect.setAttribute("y", y);
@@ -123,6 +136,12 @@ document.addEventListener("DOMContentLoaded", function () {
             rect.appendChild(title);
             chartSvg.appendChild(rect);
         });
+        const miniChart = document.querySelector(".sales-mini-chart");
+        if (miniChart) {
+            miniChart.replaceChildren.apply(miniChart, Array.from(chartSvg.querySelectorAll("rect")).map(function (rect) {
+                return rect.cloneNode(true);
+            }));
+        }
 
         chartYAxis.replaceChildren();
         for (let tick = 4; tick >= 0; tick--) {
@@ -167,7 +186,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         ordersList.replaceChildren();
         completedOrdersEmpty.hidden = shownCompletedOrders.length > 0;
-        shownCompletedOrders.forEach(function (order) {
+        shownCompletedOrders.slice(0, MAX_PREVIEW_ORDERS).forEach(function (order) {
             const row = document.createElement("tr");
             const customer = document.createElement("td");
             const amount = document.createElement("td");
@@ -176,7 +195,7 @@ document.addEventListener("DOMContentLoaded", function () {
             customer.textContent = order.customer || "—";
             amount.textContent = currency(order.total);
             quantity.textContent = orderQuantity(order).toLocaleString("en-PH");
-            date.textContent = orderDate(order.createdAt);
+            date.textContent = orderDateDisplay(order.createdAt);
             row.append(customer, amount, quantity, date);
             ordersList.appendChild(row);
         });
@@ -186,13 +205,28 @@ document.addEventListener("DOMContentLoaded", function () {
         const sellers = Store.getBestSellers(3);
         bestSellersList.replaceChildren();
         bestSellersEmpty.hidden = sellers.length > 0;
-        sellers.forEach(function (seller) {
+        sellers.forEach(function (seller, index) {
             const row = document.createElement("tr");
             const imageCell = document.createElement("td");
-            const placeholder = document.createElement("div");
-            placeholder.className = "product-image";
-            placeholder.textContent = String(seller.name || "—").slice(0, 2).toUpperCase();
-            imageCell.appendChild(placeholder);
+            imageCell.className = "product-rank-cell";
+            const product = Store.getProduct(seller.productId);
+            const image = product && typeof product.image === "string" ? product.image.trim() : "";
+            if (image) {
+                const thumbnail = document.createElement("img");
+                thumbnail.className = "product-image";
+                thumbnail.src = image;
+                thumbnail.alt = "";
+                imageCell.appendChild(thumbnail);
+            } else {
+                const placeholder = document.createElement("div");
+                placeholder.className = "product-image";
+                placeholder.textContent = String(seller.name || "—").slice(0, 2).toUpperCase();
+                imageCell.appendChild(placeholder);
+            }
+            const rank = document.createElement("span");
+            rank.className = "rank-badge rank-" + (index + 1);
+            rank.textContent = "#" + (index + 1);
+            imageCell.appendChild(rank);
 
             const name = document.createElement("td");
             const units = document.createElement("td");
@@ -220,7 +254,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 return name + " x " + (Number(item && item.quantity) || 0);
             }).join("; ");
             rows.push([
-                order.id,
+                Store.formatOrderId(order.id),
                 orderDate(order.createdAt),
                 order.customer || "—",
                 order.payment || "—",
@@ -254,7 +288,58 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("sort-orders").addEventListener("click", function () {
         renderCompletedOrders();
     });
-    document.getElementById("export-orders").addEventListener("click", exportCompletedOrders);
+    const exportButton = document.getElementById("export-orders");
+    const exportMenuWrap = document.querySelector(".export-menu-wrap");
+    const exportMenu = document.getElementById("export-menu");
+    const downloadCsvButton = document.getElementById("download-csv");
+    let csvConfirmationOpen = false;
+
+    function closeExportMenu() {
+        exportMenu.hidden = true;
+        exportButton.setAttribute("aria-expanded", "false");
+    }
+
+    exportButton.addEventListener("click", function () {
+        const isOpen = exportButton.getAttribute("aria-expanded") !== "true";
+        exportMenu.hidden = !isOpen;
+        exportButton.setAttribute("aria-expanded", String(isOpen));
+    });
+    document.addEventListener("click", function (event) {
+        if (!csvConfirmationOpen && !exportMenuWrap.contains(event.target)) {
+            closeExportMenu();
+        }
+    });
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !exportMenu.hidden && !csvConfirmationOpen) {
+            closeExportMenu();
+            exportButton.focus();
+        }
+    });
+    document.getElementById("print-orders").addEventListener("click", function () {
+        closeExportMenu();
+        window.print();
+    });
+    downloadCsvButton.addEventListener("click", function () {
+        if (csvConfirmationOpen) return;
+        csvConfirmationOpen = true;
+        let exportStarted = false;
+        window.THUI.confirm({
+            message: "Confirm export?",
+            tone: "blue",
+            focusConfirm: true,
+            returnFocus: downloadCsvButton,
+            onClose: function () {
+                window.setTimeout(function () {
+                    csvConfirmationOpen = false;
+                }, 0);
+            },
+            onConfirm: function () {
+                if (exportStarted) return;
+                exportStarted = true;
+                exportCompletedOrders();
+            }
+        });
+    });
     document.getElementById("view-all-orders").addEventListener("click", function () {
         window.location.href = "../pages/sales-report-completed-orders.html";
     });

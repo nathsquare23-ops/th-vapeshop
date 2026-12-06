@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sales Report | TH Vapeshop</title>
-    <link rel="stylesheet" href="../css/sales-report.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/sales-report.css">
 <script src="../js/store.js"></script>
 <script src="../js/fit-screen.js" defer></script>
 <script src="../js/app.js" defer></script>
@@ -21,9 +21,12 @@
 
         <section class="summary-section">
             <div class="total-sales-card">
-                <h1>Total Sales</h1>
+                <div class="sales-hero-heading">
+                    <h1><span class="sales-icon" aria-hidden="true">₱</span>Total Sales</h1>
+                    <span id="salesPeriodLabel" class="sales-period-chip">Today</span>
+                </div>
                 <p class="total-sales-amount" id="totalSalesAmount"></p>
-                <span id="salesPeriodLabel">Today</span>
+                <svg class="sales-mini-chart" viewBox="0 0 700 300" preserveAspectRatio="none" aria-hidden="true"></svg>
             </div>
 
             <div class="statistics">
@@ -52,11 +55,11 @@
             <div class="section-heading">
                 <h2>Sales Analytics</h2>
 
-                <div class="period-filter">
-                    <button class="selected" data-period="today">Today</button>
-                    <button data-period="week">Weekly</button>
-                    <button data-period="month">Monthly</button>
-                    <button data-period="year">Yearly</button>
+                <div class="period-filter" role="group" aria-label="Sales analytics period">
+                    <button type="button" class="selected" data-period="today">Today</button>
+                    <button type="button" data-period="week">Weekly</button>
+                    <button type="button" data-period="month">Monthly</button>
+                    <button type="button" data-period="year">Yearly</button>
                 </div>
             </div>
 
@@ -84,11 +87,19 @@
         <section class="completed-orders-card">
             <div class="orders-heading">
                 <h2>Completed Orders</h2>
-                <button class="outline-button" id="view-all-orders">View All</button>
-                <button class="outline-button" id="export-orders">Print / Export</button>
-                <button class="outline-button sort-button" id="sort-orders">
-                    <span>☷</span> Sort
-                </button>
+                <div class="orders-actions">
+                    <button type="button" class="outline-button" id="view-all-orders">View All</button>
+                    <div class="export-menu-wrap">
+                        <button type="button" class="outline-button" id="export-orders" aria-haspopup="true" aria-expanded="false" aria-controls="export-menu">Print / Export ▾</button>
+                        <div class="export-menu" id="export-menu" hidden>
+                            <button type="button" id="print-orders">Print</button>
+                            <button type="button" id="download-csv">Download CSV</button>
+                        </div>
+                    </div>
+                    <button type="button" class="outline-button sort-button" id="sort-orders">
+                        <span aria-hidden="true">☷</span> Sort
+                    </button>
+                </div>
             </div>
 
             <div class="orders-table-wrapper">
@@ -110,7 +121,7 @@
         <section class="best-selling-card">
             <div class="best-selling-heading">
                 <h2>Best Selling Products</h2>
-                <button class="primary-button" id="view-all-products">View All</button>
+                <button type="button" class="primary-button" id="view-all-products">View All</button>
             </div>
 
             <div class="products-table-wrapper">

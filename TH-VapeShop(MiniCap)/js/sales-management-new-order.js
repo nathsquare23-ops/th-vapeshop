@@ -299,7 +299,7 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
-    document.getElementById("transactionId").textContent = "#" + result.order.id;
+    document.getElementById("transactionId").textContent = Store.formatOrderId(result.order.id);
     cart = [];
     renderCart();
     renderProducts();
