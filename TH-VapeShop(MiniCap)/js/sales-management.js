@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const ordersGrid = $("#orderCardsGrid");
   const ordersTable = $("#recentOrdersTable");
   const detailsModal = $("#detailsModal");
-  let newestFirst = true;
+  let recentSort = "newest";
   const esc = function (value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
@@ -39,8 +39,17 @@ document.addEventListener("DOMContentLoaded", function () {
   };
   const sortedOrders = function () {
     return Store.getOrders().slice().sort(function (left, right) {
-      const difference = new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime();
-      return newestFirst ? difference : -difference;
+      const newestDifference = new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime();
+      if (recentSort === "price") {
+        const priceDifference = totalOf(right) - totalOf(left);
+        return priceDifference || newestDifference;
+      }
+      return newestDifference;
+    });
+  };
+  const newestOrders = function () {
+    return Store.getOrders().slice().sort(function (left, right) {
+      return new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime();
     });
   };
   const statusClass = function (status) {
@@ -81,9 +90,10 @@ document.addEventListener("DOMContentLoaded", function () {
   };
   const render = function () {
     updateSummary();
+    const cards = newestOrders();
     const orders = sortedOrders();
     if (ordersGrid) {
-      ordersGrid.innerHTML = orders.length ? orders.slice(0, 4).map(function (order) {
+      ordersGrid.innerHTML = cards.length ? cards.slice(0, 4).map(function (order) {
         const items = itemsOf(order);
         return '<article class="order-card"><div class="order-card-header">' +
           '<div class="order-number">' + esc(String(order.id).slice(-2)) + '</div>' +
@@ -125,15 +135,25 @@ document.addEventListener("DOMContentLoaded", function () {
         const order = Store.getOrder(id);
         if (order) openDetails(order);
       } else if (action === "complete") {
-        if (!window.confirm("Mark this order as Completed?")) return;
-        const result = Store.updateOrderStatus(id, "Completed");
-        if (!result.ok) window.alert(result.error);
-        else render();
+        window.THUI.confirm({
+          message: "Mark this order as completed?",
+          tone: "green",
+          onConfirm: function () {
+            const result = Store.updateOrderStatus(id, "Completed");
+            if (!result.ok) window.alert(result.error);
+            else render();
+          }
+        });
       } else if (action === "delete") {
-        if (!window.confirm("Delete this order and restore its stock?")) return;
-        const result = Store.deleteOrder(id);
-        if (!result.ok) window.alert(result.error);
-        else render();
+        window.THUI.confirm({
+          message: "Are you sure you want to delete this order?",
+          tone: "red",
+          onConfirm: function () {
+            const result = Store.deleteOrder(id);
+            if (!result.ok) window.alert(result.error);
+            else render();
+          }
+        });
       }
     });
   }
@@ -149,7 +169,7 @@ document.addEventListener("DOMContentLoaded", function () {
       location.href = "../pages/sales-management-view-all-orders.html";
     });
   });
-  ["viewAllOrdersButton", "viewAllButton", "showAllOrdersButton"].forEach(function (id) {
+  ["viewAllOrdersButton"].forEach(function (id) {
     const button = $("#" + id);
     if (button) button.addEventListener("click", function () {
       location.href = "../pages/sales-management-view-all-orders.html";
@@ -161,8 +181,13 @@ document.addEventListener("DOMContentLoaded", function () {
   });
   const sortButton = $("#sortButton");
   if (sortButton) sortButton.addEventListener("click", function () {
-    newestFirst = !newestFirst;
-    render();
+    window.THUI.sortMenu(sortButton, [
+      { value: "newest", label: "Newest to Oldest" },
+      { value: "price", label: "Price: Highest to Lowest" }
+    ], recentSort, function (value) {
+      recentSort = value;
+      render();
+    });
   });
   render();
 });

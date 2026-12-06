@@ -140,7 +140,6 @@ document.addEventListener("DOMContentLoaded", () => {
       price: productPricingData.prices[0],
       cost: 0,
       stock: productPricingData.stocks.reduce((total, stock) => total + stock, 0),
-      description: draft.description,
       lowStockThreshold: productPricingData.lowStockThreshold,
     });
 

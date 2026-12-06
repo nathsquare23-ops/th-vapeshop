@@ -61,9 +61,9 @@
     information.className = "product-information";
     const name = document.createElement("h2");
     name.textContent = item.name || (product && product.name) || "Product";
-    const description = document.createElement("p");
-    description.textContent = product ? (product.variation || product.category || product.description || "") : "";
-    information.append(name, description);
+    const detailText = document.createElement("p");
+    detailText.textContent = product ? (product.variation || product.category || "") : "";
+    information.append(name, detailText);
 
     const price = document.createElement("div");
     price.className = "product-price";

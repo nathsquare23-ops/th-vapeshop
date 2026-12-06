@@ -225,6 +225,7 @@ body {
 }
 
 .products-header {
+    flex-wrap: nowrap;
     min-height: 70px;
     display: flex;
     justify-content: space-between;
@@ -278,7 +279,10 @@ body.app-view .products-header .sort-select {
 }
 
 .sort-select {
-    width: 193px;
+    width: auto;
+    min-width: 250px;
+    flex: 0 0 auto;
+    padding-right: 38px;
 }
 
 /* PRODUCTS TABLE */
@@ -531,7 +535,7 @@ body.app-view .products-header .sort-select {
     }
 
     .sort-select {
-        flex: 2;
+        flex: 0 0 auto;
     }
 }
 

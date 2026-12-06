@@ -1,6 +1,5 @@
 document.addEventListener("DOMContentLoaded", function () {
     const periodButtons = Array.from(document.querySelectorAll(".period-filter button"));
-    const chartLine = document.getElementById("sales-chart-line");
     const chartYAxis = document.getElementById("chartYAxis");
     const chartXAxis = document.getElementById("chartXAxis");
     const ordersList = document.getElementById("orders-list");
@@ -15,7 +14,6 @@ document.addEventListener("DOMContentLoaded", function () {
         year: "Yearly"
     };
     let selectedPeriod = "today";
-    let dateAscending = false;
     let shownCompletedOrders = [];
 
     function currency(value) {
@@ -104,14 +102,27 @@ document.addEventListener("DOMContentLoaded", function () {
         const maxValue = Math.max.apply(null, groups.map(function (group) { return group.value; }));
         const chartMax = maxValue > 0 ? maxValue : 0;
         const chartScale = maxValue > 0 ? maxValue : 1;
-        const points = groups.map(function (group, index) {
-            const x = groups.length === 1 ? 350 : index * 700 / (groups.length - 1);
-            const y = 280 - (group.value / chartScale) * 250;
-            return [x, y];
+        const chartSvg = document.querySelector(".sales-chart");
+        Array.from(chartSvg.querySelectorAll("rect")).forEach(function (rect) {
+            rect.remove();
         });
-        chartLine.setAttribute("d", points.map(function (point, index) {
-            return (index === 0 ? "M" : "L") + point[0].toFixed(2) + " " + point[1].toFixed(2);
-        }).join(" "));
+        const slot = 700 / groups.length;
+        const barWidth = slot * 0.6;
+        groups.forEach(function (group, index) {
+            const height = (group.value / chartScale) * 250;
+            const x = slot * index + (slot - barWidth) / 2;
+            const y = 280 - height;
+            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            rect.setAttribute("x", x);
+            rect.setAttribute("y", y);
+            rect.setAttribute("width", barWidth);
+            rect.setAttribute("height", height);
+            rect.setAttribute("fill", "#05004e");
+            const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+            title.textContent = group.label + ": " + currency(group.value);
+            rect.appendChild(title);
+            chartSvg.appendChild(rect);
+        });
 
         chartYAxis.replaceChildren();
         for (let tick = 4; tick >= 0; tick--) {
@@ -121,13 +132,14 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         chartXAxis.replaceChildren();
-        const tickCount = Math.min(5, groups.length);
-        const indexes = Array.from({ length: tickCount }, function (_, index) {
-            return tickCount === 1 ? 0 : Math.round(index * (groups.length - 1) / (tickCount - 1));
-        });
-        indexes.forEach(function (index) {
+        const labelStep = groups.length <= 12 ? 1 : Math.ceil(groups.length / 12);
+        groups.forEach(function (group, index) {
+            if (index % labelStep !== 0) return;
             const label = document.createElement("span");
-            label.textContent = groups[index].label;
+            label.textContent = group.label;
+            label.style.position = "absolute";
+            label.style.left = ((index + 0.5) / groups.length * 100) + "%";
+            label.style.transform = "translateX(-50%)";
             chartXAxis.appendChild(label);
         });
     }
@@ -150,8 +162,7 @@ document.addEventListener("DOMContentLoaded", function () {
         shownCompletedOrders = Store.getOrders().filter(function (order) {
             return String(order.status).toLowerCase() === "completed";
         }).sort(function (left, right) {
-            const difference = new Date(left.createdAt) - new Date(right.createdAt);
-            return dateAscending ? difference : -difference;
+            return new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime();
         });
 
         ordersList.replaceChildren();
@@ -241,7 +252,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     document.getElementById("sort-orders").addEventListener("click", function () {
-        dateAscending = !dateAscending;
         renderCompletedOrders();
     });
     document.getElementById("export-orders").addEventListener("click", exportCompletedOrders);

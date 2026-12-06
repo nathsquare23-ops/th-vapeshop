@@ -5,10 +5,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const categoriesElement = document.getElementById("categories");
   const orderItems = document.getElementById("orderItems");
   const emptyOrder = document.getElementById("emptyOrder");
-  const customerModal = document.getElementById("customerModal");
-  const customerSelect = document.getElementById("customerSelect");
   const searchInput = document.getElementById("productSearch");
-  const discountInput = document.getElementById("discountInput");
   const toast = document.getElementById("toast");
   const productsPerPage = 12;
 
@@ -16,8 +13,29 @@ document.addEventListener("DOMContentLoaded", function () {
   let selectedCategory = "All Categories";
   let selectedPayment = "Cash";
   let currentPage = 1;
-  let sortAscending = null;
-  const customers = ["Walk In Customer"];
+  let sortMode = null; // null = products in their original order
+
+  // Sorting only changes the order the cards are shown in. It never writes to
+  // the Store and never changes a product's price, stock or any other field.
+  function compareNames(left, right) {
+    return String(left.name || "").localeCompare(String(right.name || ""), undefined, {
+      numeric: true,
+      sensitivity: "base"
+    });
+  }
+
+  function numberOf(value) {
+    return Number(value) || 0;
+  }
+
+  const sorters = {
+    "name-asc": function (left, right) { return compareNames(left, right); },
+    "name-desc": function (left, right) { return compareNames(right, left); },
+    "price-asc": function (left, right) { return numberOf(left.price) - numberOf(right.price) || compareNames(left, right); },
+    "price-desc": function (left, right) { return numberOf(right.price) - numberOf(left.price) || compareNames(left, right); },
+    "stock-asc": function (left, right) { return Math.max(0, numberOf(left.stock)) - Math.max(0, numberOf(right.stock)) || compareNames(left, right); },
+    "stock-desc": function (left, right) { return Math.max(0, numberOf(right.stock)) - Math.max(0, numberOf(left.stock)) || compareNames(left, right); }
+  };
 
   function getProducts() {
     return Store.getProducts().filter(function (product) {
@@ -104,12 +122,8 @@ document.addEventListener("DOMContentLoaded", function () {
       return matchesCategory && searchable.includes(searchTerm);
     });
 
-    if (sortAscending !== null) {
-      filtered.sort(function (left, right) {
-        const comparison = String(left.name || "").localeCompare(String(right.name || ""));
-        return sortAscending ? comparison : -comparison;
-      });
-    }
+    // "filtered" is a new array, so sorting it never touches the stored products.
+    if (sortMode && sorters[sortMode]) filtered.sort(sorters[sortMode]);
     return filtered;
   }
 
@@ -232,7 +246,6 @@ document.addEventListener("DOMContentLoaded", function () {
   function updateTotals() {
     const subtotal = getSubtotal();
     document.getElementById("subtotalAmount").textContent = formatCurrency(subtotal);
-    document.getElementById("discountAmount").textContent = formatCurrency(0);
     document.getElementById("totalAmount").textContent = formatCurrency(subtotal);
   }
 
@@ -268,28 +281,6 @@ document.addEventListener("DOMContentLoaded", function () {
     updateTotals();
   }
 
-  function renderCustomers() {
-    customerSelect.replaceChildren();
-    customers.forEach(function (customer) {
-      const option = document.createElement("option");
-      option.value = customer;
-      option.textContent = customer;
-      customerSelect.appendChild(option);
-    });
-  }
-
-  function localDateValue() {
-    const date = new Date();
-    return date.getFullYear() + "-" +
-      String(date.getMonth() + 1).padStart(2, "0") + "-" +
-      String(date.getDate()).padStart(2, "0");
-  }
-
-  function closeCustomerModal() {
-    customerModal.classList.remove("show");
-    document.getElementById("customerForm").reset();
-  }
-
   function saveOrder() {
     if (cart.length === 0) {
       showToast("Please add at least one product.");
@@ -297,7 +288,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     const result = Store.createOrder({
-      customer: customerSelect.value || "Walk In Customer",
       payment: selectedPayment,
       items: cart.map(function (item) {
         return { productId: item.productId, quantity: item.quantity };
@@ -319,6 +309,18 @@ document.addEventListener("DOMContentLoaded", function () {
     }, 900);
   }
 
+  function requestSaveOrder() {
+    if (cart.length === 0) {
+      showToast("Please add at least one product.");
+      return;
+    }
+    window.THUI.confirm({
+      message: "Are you sure you want to confirm this order?",
+      tone: "green",
+      onConfirm: saveOrder
+    });
+  }
+
   categoriesElement.addEventListener("click", function (event) {
     const button = event.target.closest(".category");
     if (!button) return;
@@ -337,11 +339,40 @@ document.addEventListener("DOMContentLoaded", function () {
     renderProducts();
     searchInput.focus();
   });
-  document.getElementById("sortProductsButton").addEventListener("click", function () {
-    sortAscending = sortAscending === null ? true : !sortAscending;
+  const sortButton = document.getElementById("sortProductsButton");
+  const sortMenu = document.getElementById("sortMenu");
+
+  function setSortMenuOpen(open) {
+    sortMenu.hidden = !open;
+    sortButton.setAttribute("aria-expanded", String(open));
+  }
+
+  sortButton.addEventListener("click", function () {
+    setSortMenuOpen(sortMenu.hidden);
+  });
+
+  sortMenu.addEventListener("click", function (event) {
+    const option = event.target.closest(".sort-option");
+    if (!option) return;
+    sortMode = option.dataset.sort;
+    Array.from(sortMenu.querySelectorAll(".sort-option")).forEach(function (item) {
+      const active = item === option;
+      item.classList.toggle("active", active);
+      item.setAttribute("aria-checked", String(active));
+    });
+    setSortMenuOpen(false);
     currentPage = 1;
     renderProducts();
-    showToast(sortAscending ? "Products sorted A to Z." : "Products sorted Z to A.");
+  });
+
+  document.addEventListener("click", function (event) {
+    if (!sortMenu.hidden && !event.target.closest(".sort-wrapper")) setSortMenuOpen(false);
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !sortMenu.hidden) {
+      setSortMenuOpen(false);
+      sortButton.focus();
+    }
   });
   document.getElementById("previousPageButton").addEventListener("click", function () {
     if (currentPage > 1) {
@@ -421,10 +452,6 @@ document.addEventListener("DOMContentLoaded", function () {
     renderProducts();
   });
 
-  document.getElementById("editDiscountButton").disabled = true;
-  discountInput.disabled = true;
-  discountInput.hidden = true;
-
   document.querySelector(".payment-options").addEventListener("click", function (event) {
     const button = event.target.closest(".payment-option");
     if (!button) return;
@@ -434,40 +461,7 @@ document.addEventListener("DOMContentLoaded", function () {
     selectedPayment = button.dataset.payment || "Cash";
   });
 
-  document.getElementById("addCustomerButton").addEventListener("click", function () {
-    customerModal.classList.add("show");
-    document.getElementById("newCustomerName").focus();
-  });
-  document.getElementById("closeCustomerModal").addEventListener("click", closeCustomerModal);
-  document.getElementById("cancelCustomerModal").addEventListener("click", closeCustomerModal);
-  document.getElementById("customerForm").addEventListener("submit", function (event) {
-    event.preventDefault();
-    const customerName = document.getElementById("newCustomerName").value.trim();
-    if (!customerName) return;
-    if (customers.some(function (customer) {
-      return customer.toLowerCase() === customerName.toLowerCase();
-    })) {
-      showToast("Customer already exists.");
-      return;
-    }
-    customers.push(customerName);
-    renderCustomers();
-    customerSelect.value = customerName;
-    closeCustomerModal();
-    showToast("Customer added successfully.");
-  });
-  customerModal.addEventListener("click", function (event) {
-    if (event.target === customerModal) closeCustomerModal();
-  });
-
-  document.getElementById("saveOrderButton").addEventListener("click", saveOrder);
-  document.getElementById("holdOrderButton").addEventListener("click", saveOrder);
-  document.getElementById("paymentActionButton").addEventListener("click", function () {
-    document.querySelector(".payment-methods").scrollIntoView({
-      behavior: "smooth",
-      block: "center"
-    });
-  });
+  document.getElementById("saveOrderButton").addEventListener("click", requestSaveOrder);
   document.getElementById("resetOrderButton").addEventListener("click", function () {
     cart = [];
     selectedPayment = "Cash";
@@ -484,8 +478,6 @@ document.addEventListener("DOMContentLoaded", function () {
     window.location.href = "../pages/sales-management.html";
   });
 
-  renderCustomers();
-  document.getElementById("orderDate").value = localDateValue();
   renderCart();
   renderProducts();
 });

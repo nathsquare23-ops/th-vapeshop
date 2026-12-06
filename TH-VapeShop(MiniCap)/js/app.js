@@ -33,6 +33,83 @@
       .replace(/"/g, "&quot;");
   }
 
+  window.THUI = {
+    confirm: function (options) {
+      options = options || {};
+      var old = document.querySelector(".thui-confirm-overlay");
+      if (old) old.remove();
+      var tone = options.tone === "green" ? "green" : "red";
+      var overlay = document.createElement("div");
+      overlay.className = "thui-confirm-overlay";
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.innerHTML =
+        '<div class="thui-confirm-card"><div class="thui-confirm-message"></div>' +
+        '<div class="thui-confirm-actions"><button type="button" class="thui-confirm-cancel">Cancel</button>' +
+        '<button type="button" class="thui-confirm-ok thui-confirm-' + tone + '">Confirm</button></div></div>';
+      overlay.querySelector(".thui-confirm-message").textContent = options.message || "";
+      document.body.appendChild(overlay);
+      var cancel = overlay.querySelector(".thui-confirm-cancel");
+      var ok = overlay.querySelector(".thui-confirm-ok");
+      function close() {
+        overlay.remove();
+        document.removeEventListener("keydown", onKey);
+      }
+      function onKey(event) {
+        if (event.key === "Escape") close();
+      }
+      cancel.addEventListener("click", close);
+      ok.addEventListener("click", function () {
+        close();
+        if (typeof options.onConfirm === "function") options.onConfirm();
+      });
+      overlay.addEventListener("click", function (event) {
+        if (event.target === overlay) close();
+      });
+      document.addEventListener("keydown", onKey);
+      cancel.focus();
+    },
+    sortMenu: function (button, options, current, onSelect) {
+      var parent = button.parentElement;
+      var existing = parent.querySelector(".thui-sort-menu");
+      if (existing) {
+        existing.remove();
+        return;
+      }
+      if (window.getComputedStyle(parent).position === "static") parent.style.position = "relative";
+      document.querySelectorAll(".thui-sort-menu").forEach(function (menu) { menu.remove(); });
+      var menu = document.createElement("div");
+      menu.className = "thui-sort-menu";
+      menu.innerHTML = (options || []).map(function (option) {
+        var active = String(option.value) === String(current);
+        return '<button type="button" class="thui-sort-item' + (active ? " active" : "") +
+          '" data-value="' + esc(option.value) + '"><span>' + esc(option.label) + '</span>' +
+          (active ? '<span aria-hidden="true">✓</span>' : "") + "</button>";
+      }).join("");
+      parent.appendChild(menu);
+      function close() {
+        menu.remove();
+        document.removeEventListener("click", outside);
+        document.removeEventListener("keydown", keydown);
+      }
+      function outside(event) {
+        if (!menu.contains(event.target) && !button.contains(event.target)) close();
+      }
+      function keydown(event) {
+        if (event.key === "Escape") close();
+      }
+      menu.querySelectorAll("[data-value]").forEach(function (item) {
+        item.addEventListener("click", function () {
+          var value = item.getAttribute("data-value");
+          if (typeof onSelect === "function") onSelect(value);
+          close();
+        });
+      });
+      document.addEventListener("click", outside);
+      document.addEventListener("keydown", keydown);
+    }
+  };
+
   function pageLink(file, label, icon, active) {
     var link = document.createElement("a");
     link.href = rootPath + "pages/" + file;
@@ -135,16 +212,6 @@
     });
     sidebar.appendChild(nav);
 
-    var logout = document.createElement("button");
-    logout.className = "app-logout";
-    logout.type = "button";
-    logout.innerHTML = icons.logout + "<span>Sign Out</span>";
-    logout.addEventListener("click", function () {
-      window.Store.logout();
-      window.location.href = rootPath + "index.html";
-    });
-    sidebar.appendChild(logout);
-
     var topbar = document.createElement("header");
     topbar.className = "app-topbar";
     var menuButton = document.createElement("button");
@@ -159,10 +226,12 @@
     });
     topbar.appendChild(menuButton);
 
+    var notificationWrapper = document.createElement("div");
+    notificationWrapper.className = "app-dropdown";
     if (oldNotification) {
       oldNotification.id = oldNotification.id || "notificationButton";
       oldNotification.classList.add("app-notifications", "bell");
-      topbar.appendChild(oldNotification);
+      notificationWrapper.appendChild(oldNotification);
     } else {
       var notificationButton = document.createElement("button");
       notificationButton.className = "app-notifications bell";
@@ -189,11 +258,21 @@
       notificationDot.className = "notification-dot";
       notificationDot.setAttribute("aria-hidden", "true");
       notificationButton.appendChild(notificationDot);
-      topbar.appendChild(notificationButton);
+      notificationWrapper.appendChild(notificationButton);
     }
+    var bellButton = notificationWrapper.querySelector(".bell");
+    bellButton.setAttribute("aria-expanded", "false");
+    var notificationPanel = document.createElement("div");
+    notificationPanel.className = "app-dropdown-panel app-notification-panel";
+    notificationWrapper.appendChild(notificationPanel);
+    topbar.appendChild(notificationWrapper);
 
-    var user = document.createElement("div");
+    var userWrapper = document.createElement("div");
+    userWrapper.className = "app-dropdown";
+    var user = document.createElement("button");
+    user.type = "button";
     user.className = "app-user-label";
+    user.setAttribute("aria-expanded", "false");
     var displayName = loggedInUser ? loggedInUser.fullName : "User";
     var displayRole = loggedInUser ? loggedInUser.role : "Staff";
     user.innerHTML =
@@ -202,7 +281,17 @@
       'assets/logo-small.png" alt="">' +
       "<span><strong>" + esc(displayName) + "</strong><small>" + esc(displayRole) + "</small></span>" +
       '<span class="app-user-chevron" aria-hidden="true">⌄</span>';
-    topbar.appendChild(user);
+    userWrapper.appendChild(user);
+    var userPanel = document.createElement("div");
+    userPanel.className = "app-dropdown-panel app-profile-panel";
+    var userItems = "";
+    if (isAdmin) {
+      userItems += '<a href="' + rootPath + 'pages/settings-admin-account-information.html">Account Settings</a>';
+    }
+    userItems += '<button type="button" class="app-signout">' + icons.logout + '<span>Sign Out</span></button>';
+    userPanel.innerHTML = userItems;
+    userWrapper.appendChild(userPanel);
+    topbar.appendChild(userWrapper);
 
     document.body.classList.add("app-view");
     document.body.insertBefore(content, document.body.firstChild);
@@ -218,6 +307,72 @@
         menuButton.setAttribute("aria-expanded", "false");
       }
     });
+
+    function closeTopbarDropdowns(except) {
+      [notificationPanel, userPanel].forEach(function (panel) {
+        if (panel !== except) panel.classList.remove("open");
+      });
+      if (except !== notificationPanel) bellButton.setAttribute("aria-expanded", "false");
+      if (except !== userPanel) {
+        user.setAttribute("aria-expanded", "false");
+        user.classList.remove("open");
+      }
+    }
+    bellButton.addEventListener("click", function () {
+      closeTopbarDropdowns(notificationPanel);
+      var opening = !notificationPanel.classList.contains("open");
+      if (opening) {
+        var alerts = window.Store.getLowStock().slice().sort(function (a, b) {
+          var sa = Math.max(Number(a.stock) || 0, 0);
+          var sb = Math.max(Number(b.stock) || 0, 0);
+          if (sa === 0 && sb !== 0) return -1;
+          if (sb === 0 && sa !== 0) return 1;
+          return sa - sb;
+        });
+        var dot = bellButton.querySelector(".notification-dot");
+        if (dot) dot.hidden = true;
+        notificationPanel.innerHTML =
+          '<div class="app-notification-header"><strong>Notifications</strong><span class="app-notification-count">' + alerts.length + '</span></div>' +
+          (alerts.length ? alerts.map(function (product) {
+            var stock = Math.max(Number(product.stock) || 0, 0);
+            var status = stock === 0
+              ? '<span class="app-alert-out">Out of stock</span>'
+              : '<span class="app-alert-low">' + stock + ' units left</span>';
+            return '<a class="app-notification-row" href="' + rootPath + 'pages/product-overview.html?id=' + encodeURIComponent(product.id) +
+              '"><span>' + esc(product.name) + '</span>' + status + '</a>';
+          }).join("") : '<div class="app-notification-empty">No stock alerts</div>') +
+          '<a class="app-notification-footer" href="' + rootPath + 'pages/inventory.html">Go to Inventory Hub →</a>';
+        notificationPanel.classList.add("open");
+      } else {
+        notificationPanel.classList.remove("open");
+      }
+      bellButton.setAttribute("aria-expanded", String(opening));
+    });
+    user.addEventListener("click", function () {
+      closeTopbarDropdowns(userPanel);
+      var opening = !userPanel.classList.contains("open");
+      userPanel.classList.toggle("open", opening);
+      user.classList.toggle("open", opening);
+      user.setAttribute("aria-expanded", String(opening));
+    });
+    userPanel.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function () { closeTopbarDropdowns(); });
+    });
+    var signout = userPanel.querySelector(".app-signout");
+    if (signout) signout.addEventListener("click", function () {
+      window.Store.logout();
+      window.location.href = rootPath + "index.html";
+    });
+    document.addEventListener("click", function (event) {
+      if (!notificationWrapper.contains(event.target) && !userWrapper.contains(event.target)) closeTopbarDropdowns();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") closeTopbarDropdowns();
+    });
+
+    var initialAlerts = window.Store.getLowStock();
+    var dot = bellButton.querySelector(".notification-dot");
+    if (dot) dot.hidden = initialAlerts.length === 0;
   }
 
   if (document.readyState === "loading") {

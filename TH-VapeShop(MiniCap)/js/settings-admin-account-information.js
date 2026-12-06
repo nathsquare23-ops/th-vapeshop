@@ -29,9 +29,44 @@ document.addEventListener("DOMContentLoaded", function () {
 
   accountForm.elements.fullName.value = user.fullName || "";
   accountForm.elements.email.value = user.email || "";
-  accountForm.elements.phone.value = user.phone || "";
+  accountForm.elements.phone.value = String(user.phone || "").replace(/\D/g, "").slice(0, 11);
   accountForm.elements.address.value = user.address || "";
   updateProfile(user);
+
+  const fullNameInput = accountForm.elements.fullName;
+  const phoneInput = accountForm.elements.phone;
+  const passwordInputs = [
+    accountForm.elements.currentPassword,
+    accountForm.elements.newPassword,
+    accountForm.elements.confirmPassword
+  ];
+
+  fullNameInput.addEventListener("input", function () {
+    fullNameInput.value = fullNameInput.value
+      .replace(/[^\p{L} ]/gu, "")
+      .replace(/ {2,}/g, " ");
+  });
+
+  phoneInput.addEventListener("input", function () {
+    phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 11);
+  });
+
+  passwordInputs.forEach(function (input) {
+    input.value = "";
+    input.addEventListener("focus", function () {
+      input.removeAttribute("readonly");
+    }, { once: true });
+  });
+
+  function clearPasswordFields() {
+    passwordInputs.forEach(function (input) {
+      input.value = "";
+    });
+  }
+
+  clearPasswordFields();
+  window.addEventListener("pageshow", clearPasswordFields);
+  window.setTimeout(clearPasswordFields, 300);
 
   accountForm.addEventListener("submit", function (event) {
     event.preventDefault();
@@ -42,16 +77,27 @@ document.addEventListener("DOMContentLoaded", function () {
     const currentPassword = accountForm.elements.currentPassword.value;
     const newPassword = accountForm.elements.newPassword.value;
     const confirmPassword = accountForm.elements.confirmPassword.value;
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const emailPattern = /^[A-Za-z0-9._%+-]+@gmail\.com$/i;
+    const phone = accountForm.elements.phone.value.trim();
 
     if (!fullName) {
       showMessage("Full name is required.", true);
       accountForm.elements.fullName.focus();
       return;
     }
+    if (!/^\p{L}+(?: \p{L}+)*$/u.test(fullName)) {
+      showMessage("Full name can only contain letters.", true);
+      accountForm.elements.fullName.focus();
+      return;
+    }
     if (!emailPattern.test(email)) {
-      showMessage("Enter a valid email address.", true);
+      showMessage("Only Gmail addresses are allowed (example: name@gmail.com).", true);
       accountForm.elements.email.focus();
+      return;
+    }
+    if (phone && !/^\d{11}$/.test(phone)) {
+      showMessage("Phone number must be exactly 11 digits.", true);
+      accountForm.elements.phone.focus();
       return;
     }
     if (currentPassword || newPassword || confirmPassword) {

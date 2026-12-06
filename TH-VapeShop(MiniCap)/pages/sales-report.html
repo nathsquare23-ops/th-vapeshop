@@ -74,26 +74,6 @@
                     </div>
 
                     <svg class="sales-chart" viewBox="0 0 700 300" preserveAspectRatio="none">
-                        <defs>
-                            <filter id="chart-glow">
-                                <feGaussianBlur stdDeviation="5" result="blur"/>
-                                <feMerge>
-                                    <feMergeNode in="blur"/>
-                                    <feMergeNode in="SourceGraphic"/>
-                                </feMerge>
-                            </filter>
-                        </defs>
-
-                        <path
-                            id="sales-chart-line"
-                            d=""
-                            fill="none"
-                            stroke="#05004e"
-                            stroke-width="3"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            filter="url(#chart-glow)"
-                        />
                     </svg>
 
                     <div class="x-axis" id="chartXAxis"></div>

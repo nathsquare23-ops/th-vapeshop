@@ -160,7 +160,6 @@ nextButton.addEventListener("click", () => {
 
     const draft = {
         name: document.getElementById("productName").value.trim(),
-        description: document.getElementById("productDescription").value.trim(),
         variation: document.getElementById("productVariation").value || "No Variation",
         brand: document.getElementById("productBrand").value || "",
         category: document.getElementById("productCategory").value || "Other",
@@ -179,7 +178,6 @@ nextButton.addEventListener("click", () => {
 const draft = window.Store.getProductDraft();
 if (draft) {
     document.getElementById("productName").value = draft.name || "";
-    document.getElementById("productDescription").value = draft.description || "";
     document.getElementById("productVariation").value = draft.variation || "";
     document.getElementById("productBrand").value = draft.brand || "";
     document.getElementById("productCategory").value = draft.category || "";

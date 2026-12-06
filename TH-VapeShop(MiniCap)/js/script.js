@@ -128,16 +128,20 @@
     closePopover();
 
     var container = anchor.parentElement;
-    container.style.position = "relative";
+    if (window.getComputedStyle(container).position === "static") {
+      container.style.position = "relative";
+    }
 
     var pop = document.createElement("div");
     pop._anchor = anchor;
     pop.style.cssText =
       "position:absolute;z-index:500;background:#fff;color:#222;" +
       "border:1px solid #d4d4d4;border-radius:10px;padding:18px;" +
-      "box-shadow:0 8px 24px rgba(0,0,0,.25);font:400 18px Inter,sans-serif;width:" + width + "px;";
-    pop.style.top = (anchor.offsetTop + anchor.offsetHeight + 8) + "px";
-    pop.style.left = Math.max(0, anchor.offsetLeft + anchor.offsetWidth - width) + "px";
+      "box-shadow:0 8px 24px rgba(0,0,0,.25);font:400 18px Inter,sans-serif;";
+    pop.style.width = width + "px";
+    pop.style.top = "calc(100% + 6px)";
+    pop.style.right = "0";
+    pop.style.left = "auto";
 
     build(pop);
     container.appendChild(pop);
@@ -220,28 +224,6 @@
   // 4. SHARED PARTS (sidebar + top bar on every page except login)
   // ---------------------------------------------------------------
   function setupSharedParts() {
-    document.addEventListener("click", function (event) {
-      var bell = event.target.closest ? event.target.closest(".bell") : null;
-      if (!bell) return;
-      var dot = $(".dot, .notification-dot", bell);
-      if (dot) dot.style.display = "none";
-
-      togglePopover(bell, function (pop) {
-        var alerts = window.Store.getLowStock();
-        var alertItems = alerts.length ? alerts.map(function (product) {
-          var stock = Math.max(Number(product.stock) || 0, 0);
-          var status = stock === 0 ? "Out of stock" : stock + " units left";
-          return '<a href="../pages/product-overview.html?id=' + encodeURIComponent(product.id) +
-            '" style="display:block;padding:8px 0;border-top:1px solid #eee;font-size:16px;">' +
-            esc(product.name) + " — " + status + "</a>";
-        }).join("") : '<p style="padding:8px 0;border-top:1px solid #eee;font-size:16px;">No stock alerts</p>';
-        pop.innerHTML =
-          '<div style="font-weight:600;font-size:20px;margin-bottom:10px;">Notifications</div>' +
-          alertItems +
-          '<a href="../pages/inventory.html" style="display:block;margin-top:10px;font-size:16px;color:#1565d8;">Go to Inventory Hub &rarr;</a>';
-      }, 360);
-    });
-
     // Links that go nowhere yet + Sign Out
     document.addEventListener("click", function (e) {
       var link = e.target.closest ? e.target.closest("a") : null;
@@ -268,17 +250,8 @@
   // ---------------------------------------------------------------
   function loginPage() {
     var form = $("form");
-    var email = $("#email");
+    var username = $("#username");
     var password = $("#password");
-    var remember = $("input[name='remember']");
-    var forgot = $(".forgot");
-
-    // fill the email back in if "Remember" was ticked before
-    var savedEmail = window.Store ? window.Store.getRememberedEmail() : "";
-    if (savedEmail) {
-      email.value = savedEmail;
-      remember.checked = true;
-    }
 
     // red message under the form
     var error = document.createElement("p");
@@ -287,39 +260,28 @@
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      var emailText = email.value.trim();
-      var looksLikeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailText);
+      var usernameText = username.value.trim();
 
-      if (!emailText) {
-        error.textContent = "Please enter your email.";
-        email.focus();
+      if (!usernameText) {
+        error.textContent = "Please enter your username.";
+        username.focus();
         return;
       }
-      if (!looksLikeEmail) {
-        error.textContent = "That email doesn't look right. Example: name@email.com";
-        email.focus();
-        return;
-      }
-      var user = window.Store.login(emailText, password.value);
+      var user = window.Store.login(usernameText, password.value);
       if (!user) {
-        error.textContent = "Wrong email or password.";
+        error.textContent = "Wrong username or password.";
         password.focus();
         return;
       }
 
-      window.Store.rememberEmail(remember.checked ? emailText : "");
       setLoggedIn(true);
       location.href = "pages/dashboard.html";
     });
 
-    [email, password].forEach(function (input) {
+    [username, password].forEach(function (input) {
       input.addEventListener("input", function () { error.textContent = ""; });
     });
 
-    forgot.addEventListener("click", function (e) {
-      e.preventDefault();
-      toast("Password reset isn't available in this demo.");
-    });
   }
 
   // ---------------------------------------------------------------
@@ -458,7 +420,7 @@
     var availabilityClass = { "In-stock": "in", "Low stock": "low", "Out of stock": "out" };
     var pageSize = 10;
     var currentPage = 1;
-    var filterState = { Category: "All", Availability: "All" };
+    var filterState = { Category: "All", Availability: "All", Min: "", Max: "" };
     var noResults = document.createElement("tr");
     var emptyCell = document.createElement("td");
 
@@ -536,10 +498,12 @@
       return products.filter(function (product) {
         var category = String(product.category || "Other");
         var availability = window.Store.availability(product);
-        var content = [product.name, product.brand, category, product.variation, product.description].join(" ").toLowerCase();
+        var content = [product.name, product.brand, category, product.variation].join(" ").toLowerCase();
         return (!query || content.indexOf(query) !== -1) &&
           (filterState.Category === "All" || category === filterState.Category) &&
-          (filterState.Availability === "All" || availability === filterState.Availability);
+          (filterState.Availability === "All" || availability === filterState.Availability) &&
+          (filterState.Min === "" || Number(product.price) >= Number(filterState.Min)) &&
+          (filterState.Max === "" || Number(product.price) <= Number(filterState.Max));
       });
     }
 
@@ -585,14 +549,70 @@
     var categoryOptions = ["All"].concat(Array.from(new Set(products.map(function (product) {
       return String(product.category || "Other");
     }))));
-    filterState = makeFilter($(".btn-filter"), [
-      { name: "Category", options: categoryOptions },
-      { name: "Availability", options: ["All", "In-stock", "Low stock", "Out of stock"] }
-    ], function (state) {
-      filterState = state;
-      currentPage = 1;
-      renderProducts();
+    var filterButton = $(".btn-filter");
+    filterButton.addEventListener("click", function () {
+      togglePopover(filterButton, function (pop) {
+        pop.className = "inventory-filter-panel";
+        pop.innerHTML =
+          '<div class="inventory-filter-field"><label for="inventoryCategory">Category</label><select id="inventoryCategory"></select></div>' +
+          '<div class="inventory-filter-field"><label for="inventoryAvailability">Availability</label><select id="inventoryAvailability">' +
+          '<option>All</option><option>In-stock</option><option>Low stock</option><option>Out of stock</option></select></div>' +
+          '<div class="inventory-filter-field"><label>Price Range</label><div class="inventory-price-range">' +
+          '<input id="inventoryMin" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Min">' +
+          '<input id="inventoryMax" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Max"></div></div>' +
+          '<p class="inventory-filter-error"></p>' +
+          '<div class="inventory-filter-actions"><button type="button" class="inventory-filter-reset">Reset</button>' +
+          '<button type="button" class="inventory-filter-apply">Apply Filters</button></div>';
+        var category = $("#inventoryCategory", pop);
+        category.innerHTML = categoryOptions.map(function (option) {
+          return '<option value="' + esc(option) + '">' + esc(option) + "</option>";
+        }).join("");
+        category.value = filterState.Category;
+        $("#inventoryAvailability", pop).value = filterState.Availability;
+        $("#inventoryMin", pop).value = filterState.Min;
+        $("#inventoryMax", pop).value = filterState.Max;
+        $(".inventory-filter-apply", pop).addEventListener("click", function () {
+          var minValue = $("#inventoryMin", pop).value;
+          var maxValue = $("#inventoryMax", pop).value;
+          var min = minValue === "" ? null : Number(minValue);
+          var max = maxValue === "" ? null : Number(maxValue);
+          var error = $(".inventory-filter-error", pop);
+          if ((min !== null && min < 0) || (max !== null && max < 0) ||
+            (min !== null && max !== null && min > max)) {
+            error.textContent = "Minimum price can't be higher than the maximum.";
+            return;
+          }
+          filterState = {
+            Category: category.value,
+            Availability: $("#inventoryAvailability", pop).value,
+            Min: minValue,
+            Max: maxValue
+          };
+          currentPage = 1;
+          markInventoryFilters();
+          renderProducts();
+          closePopover();
+        });
+        $(".inventory-filter-reset", pop).addEventListener("click", function () {
+          filterState = { Category: "All", Availability: "All", Min: "", Max: "" };
+          category.value = "All";
+          $("#inventoryAvailability", pop).value = "All";
+          $("#inventoryMin", pop).value = "";
+          $("#inventoryMax", pop).value = "";
+          $(".inventory-filter-error", pop).textContent = "";
+          currentPage = 1;
+          markInventoryFilters();
+          renderProducts();
+        });
+      }, 330);
     });
+
+    function markInventoryFilters() {
+      var active = filterState.Category !== "All" || filterState.Availability !== "All" ||
+        filterState.Min !== "" || filterState.Max !== "";
+      filterButton.style.borderColor = active ? "#1565d8" : "";
+      filterButton.style.color = active ? "#1565d8" : "";
+    }
 
     if (search) {
       var query = new URLSearchParams(location.search).get("q");
@@ -619,6 +639,7 @@
 
     renderDistribution();
     renderRecent();
+    markInventoryFilters();
     renderProducts();
   }
 
@@ -723,7 +744,6 @@
     var catInput = $("#pcat");
     var varInput = $("#pvar");
     var brandInput = $("#pbrand");
-    var descInput = $("#pdesc");
     var priceInput = $("#price");
     var unitsInput = $("#units");
     var alertInput = $("#alert");
@@ -744,7 +764,6 @@
     catInput.value = product.category || "";
     varInput.value = product.variation || "";
     brandInput.value = product.brand || "";
-    descInput.value = product.description || "";
     currentValues[0].textContent = "₱" + (Number(product.price) || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     currentValues[1].textContent = (Number(product.stock) || 0).toLocaleString("en-PH");
     priceInput.value = Number(product.price) || 0;
@@ -818,7 +837,6 @@
         category: catInput.value.trim(),
         variation: varInput.value.trim(),
         brand: brandInput.value.trim(),
-        description: descInput.value.trim(),
         price: price,
         stock: units,
         lowStockThreshold: alertLevel
@@ -884,7 +902,6 @@
           " | " + created.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" });
       }
       if (key === "Product Brand") value.textContent = displayValue(product.brand);
-      if (key === "Description") value.textContent = displayValue(product.description);
       if (key === "Last Updated") {
         var updated = product.updatedAt ? new Date(product.updatedAt) : null;
         value.textContent = !updated || isNaN(updated.getTime()) ? "—" :

@@ -378,7 +378,6 @@ body {
 }
 
 .form-group input,
-.form-group textarea,
 .form-group select {
     width: 100%;
     border: none;
@@ -396,15 +395,7 @@ body {
     height: 48px;
 }
 
-.form-group textarea {
-    height: 100px;
-    padding-top: 13px;
-    resize: vertical;
-    min-height: 80px;
-}
-
-.form-group input::placeholder,
-.form-group textarea::placeholder {
+.form-group input::placeholder {
     color: #48505e;
     opacity: 1;
 }
@@ -418,7 +409,6 @@ body {
 }
 
 .form-group input:focus,
-.form-group textarea:focus,
 .form-group select:focus {
     outline: 1px solid var(--primary);
     background: #f5f7fa;

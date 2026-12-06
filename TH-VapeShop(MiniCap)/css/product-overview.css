@@ -196,10 +196,6 @@
   align-items: center;
 }
 
-.item.top {
-  align-items: start;
-}
-
 .item .k,
 .side-row .k {
   font-size: 20px;
@@ -216,10 +212,6 @@
   margin: 0 4px;
 }
 
-.desc {
-  max-width: 390px;
-  line-height: 1;
-}
 
 /* ---------- Photo and side info ---------- */
 .ov-photo {

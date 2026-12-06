@@ -4,6 +4,7 @@
 
   const DEFAULT_ADMIN = {
     fullName: "Admin",
+    username: "admin",
     email: "admin@thvapeshop.com",
     password: "admin12345",
     role: "Admin"
@@ -15,8 +16,6 @@
     activity: "thv_activity",
     users: "thv_users",
     session: "thv_session",
-    lastBackupAt: "thv_last_backup_at",
-    rememberedEmail: "thv_remembered_email",
     productDraft: "thv_product_draft",
     pageState: "thv_page_state"
   };
@@ -88,7 +87,6 @@
       brand: String(data.brand || "").trim(),
       category: String(data.category || "").trim(),
       variation: String(data.variation || "").trim(),
-      description: String(data.description || "").trim(),
       price: Number(data.price) || 0,
       cost: Number(data.cost) || 0,
       stock: Number(data.stock) || 0,
@@ -109,7 +107,7 @@
     const products = getProducts();
     const index = products.findIndex(function (product) { return String(product.id) === String(id); });
     if (index === -1) return { ok: false, error: "Product not found." };
-    ["name", "brand", "category", "variation", "description"].forEach(function (key) {
+    ["name", "brand", "category", "variation"].forEach(function (key) {
       if (changes[key] !== undefined) products[index][key] = String(changes[key]).trim();
     });
     ["price", "cost", "stock", "lowStockThreshold"].forEach(function (key) {
@@ -224,6 +222,11 @@
     if (index === -1) return { ok: false, error: "Order not found." };
     orders[index].status = String(status);
     orders[index].updatedAt = new Date().toISOString();
+    if (String(status) === "Completed") {
+      orders[index].completedAt = new Date().toISOString();
+    } else {
+      delete orders[index].completedAt;
+    }
     saveOrders(orders);
     addActivity({ type: "order", productName: orders[index].customer, text: "Marked order " + id + " as " + status });
     return { ok: true, order: clone(orders[index]) };
@@ -381,9 +384,9 @@
     return { ok: true };
   }
 
-  function login(email, password) {
+  function login(username, password) {
     const user = getUsers().find(function (item) {
-      return String(item.email).toLowerCase() === String(email).trim().toLowerCase() &&
+      return String(item.username || "").trim().toLowerCase() === String(username).trim().toLowerCase() &&
         String(item.password) === String(password);
     });
     if (!user) return null;
@@ -406,22 +409,6 @@
 
   function isLoggedIn() {
     return currentUser() !== null;
-  }
-
-  function rememberEmail(email) {
-    if (String(email || "").trim()) {
-      localStorage.setItem(KEYS.rememberedEmail, String(email).trim());
-    } else {
-      localStorage.removeItem(KEYS.rememberedEmail);
-    }
-  }
-
-  function getRememberedEmail() {
-    try {
-      return localStorage.getItem(KEYS.rememberedEmail) || "";
-    } catch (error) {
-      return "";
-    }
   }
 
   function periodRange(period) {
@@ -492,24 +479,6 @@
     };
   }
 
-  function clearAllData() {
-    const user = currentUser();
-    write(KEYS.products, []);
-    write(KEYS.orders, []);
-    write(KEYS.activity, []);
-    write(KEYS.users, []);
-    write(KEYS.pageState, {});
-    localStorage.removeItem(KEYS.lastBackupAt);
-    localStorage.removeItem(KEYS.productDraft);
-    localStorage.removeItem(KEYS.session);
-    ensureDefaultUser();
-    addActivity({
-      type: "system",
-      userName: user && user.fullName,
-      text: "Cleared all data"
-    });
-  }
-
   function getProductDraft() {
     return read(KEYS.productDraft, null);
   }
@@ -543,148 +512,6 @@
     write(KEYS.pageState, state);
   }
 
-  function seedDemoData() {
-    saveProducts([]);
-    saveOrders([]);
-    write(KEYS.pageState, {});
-    localStorage.removeItem(KEYS.productDraft);
-    const now = new Date();
-    const demos = [
-      ["Blue Razz Ice", "TH Juice", "Juice", "30ml", "Sweet blue raspberry with ice", 180, 95, 42],
-      ["Strawberry Mango", "TH Juice", "Juice", "60ml", "Strawberry mango blend", 260, 150, 8],
-      ["Vanilla Custard", "TH Juice", "Juice", "30ml", "Creamy vanilla custard", 190, 100, 0],
-      ["Pod II", "TH Devices", "Pod", "Standard", "Compact refillable pod", 650, 400, 25],
-      ["Pod IV Max", "TH Devices", "Pod", "Max", "High-capacity pod system", 1200, 780, 3],
-      ["Box Mod V", "Vortex", "Variable Mod", "200W", "Dual-battery variable mod", 2400, 1700, 14],
-      ["Ceramic Cartridge", "Cloud Core", "Cartridge", "1ml", "Universal ceramic cartridge", 220, 120, 35],
-      ["Mesh Coil 0.2", "Cloud Core", "Coil", "0.2 ohm", "Mesh coil pack", 160, 90, 6],
-      ["Mesh Coil 0.6", "Cloud Core", "Coil", "0.6 ohm", "Mesh coil pack", 170, 95, 18],
-      ["USB-C Cable", "TH Accessories", "Accessories", "Type-C", "Fast charging cable", 120, 55, 50],
-      ["510 Adapter", "TH Accessories", "Accessories", "Universal", "Device adapter", 150, 70, 9],
-      ["Protective Case", "Vortex", "Accessories", "Medium", "Protective silicone case", 350, 180, 12]
-    ];
-    const products = demos.map(function (demo, index) {
-      const date = new Date(now.getTime() - (index + 1) * 86400000).toISOString();
-      return {
-        id: uid("product"),
-        name: demo[0],
-        brand: demo[1],
-        category: demo[2],
-        variation: demo[3],
-        description: demo[4],
-        price: demo[5],
-        cost: demo[6],
-        stock: demo[7],
-        lowStockThreshold: 10,
-        createdAt: date,
-        updatedAt: date
-      };
-    });
-    saveProducts(products);
-
-    for (let index = 0; index < 10; index++) {
-      const daysAgo = index * 3;
-      const date = new Date(now.getTime() - daysAgo * 86400000);
-      const available = products.filter(function (product) { return Number(product.stock) > 0; });
-      const first = available[(index * 2) % available.length];
-      const quantityOne = Math.min((index % 3) + 1, Number(first.stock));
-      const items = [{
-        productId: first.id,
-        name: first.name,
-        quantity: quantityOne,
-        unitPrice: first.price
-      }];
-      if (index % 3 !== 0) {
-        const second = available[(index * 2 + 3) % available.length];
-        if (String(second.id) !== String(first.id) && Number(second.stock) > 0) {
-          const quantityTwo = Math.min(index % 2 + 1, Number(second.stock));
-          items.push({
-            productId: second.id,
-            name: second.name,
-            quantity: quantityTwo,
-            unitPrice: second.price
-          });
-        }
-      }
-      const order = {
-        id: uid("order"),
-        customer: ["Juan Dela Cruz", "Maria Santos", "Walk-in Customer", "Alex Reyes"][index % 4],
-        payment: index % 2 ? "GCash" : "Cash",
-        items: items,
-        status: index % 4 === 0 ? "Completed" : "In-Process",
-        createdAt: date.toISOString(),
-        updatedAt: date.toISOString(),
-        total: items.reduce(function (sum, item) { return sum + item.quantity * item.unitPrice; }, 0)
-      };
-      items.forEach(function (item) {
-        const product = products.find(function (entry) { return String(entry.id) === String(item.productId); });
-        if (product) product.stock = Math.max(0, Number(product.stock) - Number(item.quantity));
-      });
-      saveProducts(products);
-      const stored = getOrders();
-      stored.push(order);
-      saveOrders(stored);
-    }
-    addActivity({ type: "system", productName: "", text: "Demo data loaded" });
-  }
-
-  function exportBackup() {
-    ensureDefaultUser();
-    const exportedAt = new Date().toISOString();
-    addActivity({ type: "system", text: "Created backup" });
-    write(KEYS.lastBackupAt, exportedAt);
-    return JSON.stringify({
-      version: 1,
-      exportedAt: exportedAt,
-      lastBackupAt: exportedAt,
-      products: getProducts(),
-      orders: getOrders(),
-      activity: getActivity(),
-      users: getUsers(),
-      pageState: read(KEYS.pageState, {})
-    }, null, 2);
-  }
-
-  function importBackup(jsonText) {
-    try {
-      const backup = JSON.parse(String(jsonText));
-      const current = currentUser();
-      const actorName = current && current.fullName;
-      if (!backup || typeof backup !== "object") throw new Error("Invalid backup.");
-      if (!Array.isArray(backup.products) || !Array.isArray(backup.orders) ||
-          !Array.isArray(backup.activity) || !Array.isArray(backup.users)) {
-        throw new Error("Invalid backup.");
-      }
-      write(KEYS.products, Array.isArray(backup.products) ? backup.products : []);
-      write(KEYS.orders, Array.isArray(backup.orders) ? backup.orders : []);
-      write(KEYS.activity, Array.isArray(backup.activity) ? backup.activity : []);
-      write(KEYS.users, Array.isArray(backup.users) ? backup.users : []);
-      write(KEYS.pageState, backup.pageState && typeof backup.pageState === "object" &&
-        !Array.isArray(backup.pageState) ? backup.pageState : {});
-      ensureDefaultUser();
-      const backupDate = backup.lastBackupAt || backup.exportedAt;
-      if (backupDate && !Number.isNaN(new Date(backupDate).getTime())) {
-        write(KEYS.lastBackupAt, new Date(backupDate).toISOString());
-      } else {
-        localStorage.removeItem(KEYS.lastBackupAt);
-      }
-      addActivity({
-        type: "system",
-        userName: actorName,
-        productName: "",
-        text: "Backup restored"
-      });
-      return { ok: true };
-    } catch (error) {
-      return { ok: false, error: "Invalid backup file." };
-    }
-  }
-
-  function getLastBackupAt() {
-    const value = read(KEYS.lastBackupAt, null);
-    return typeof value === "string" && !Number.isNaN(new Date(value).getTime()) ? value : null;
-  }
-
   ensureDefaultUser();
 
   window.Store = {
@@ -709,22 +536,15 @@
     logout: logout,
     currentUser: currentUser,
     isLoggedIn: isLoggedIn,
-    rememberEmail: rememberEmail,
-    getRememberedEmail: getRememberedEmail,
     getSalesTotals: getSalesTotals,
     getBestSellers: getBestSellers,
     getLowStock: getLowStock,
     getInventoryStats: getInventoryStats,
-    getLastBackupAt: getLastBackupAt,
     getProductDraft: getProductDraft,
     saveProductDraft: saveProductDraft,
     clearProductDraft: clearProductDraft,
     getPageState: getPageState,
     setPageState: setPageState,
     removePageState: removePageState,
-    seedDemoData: seedDemoData,
-    clearAllData: clearAllData,
-    exportBackup: exportBackup,
-    importBackup: importBackup
   };
 })();

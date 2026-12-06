@@ -71,10 +71,15 @@
     const button = event.target.closest(".view-order-button, .delete-order-button");
     if (!button) return;
     if (button.classList.contains("delete-order-button")) {
-      if (!window.confirm("Delete this order and restore its stock?")) return;
-      const result = Store.deleteOrder(button.dataset.orderId);
-      if (!result.ok) window.alert(result.error);
-      else render();
+      window.THUI.confirm({
+        message: "Are you sure you want to delete this order?",
+        tone: "red",
+        onConfirm: function () {
+          const result = Store.deleteOrder(button.dataset.orderId);
+          if (!result.ok) window.alert(result.error);
+          else render();
+        }
+      });
       return;
     }
     window.location.href = "sales-management-order-details.html?id=" + encodeURIComponent(button.dataset.orderId);

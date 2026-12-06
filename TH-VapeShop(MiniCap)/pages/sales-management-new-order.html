@@ -42,10 +42,23 @@
                     </button>
                 </div>
 
-                <button class="sort-button" id="sortProductsButton" type="button">
-                    <span>☷</span>
-                    Sort
-                </button>
+                <div class="sort-wrapper">
+                    <button class="sort-button" id="sortProductsButton" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="sortMenu">
+                        <span>☷</span>
+                        Sort
+                    </button>
+
+                    <div class="sort-menu" id="sortMenu" role="menu" hidden>
+                        <button class="sort-option" type="button" role="menuitemradio" aria-checked="false" data-sort="name-asc">Name (A–Z)</button>
+                        <button class="sort-option" type="button" role="menuitemradio" aria-checked="false" data-sort="name-desc">Name (Z–A)</button>
+                        <div class="sort-divider" role="separator"></div>
+                        <button class="sort-option" type="button" role="menuitemradio" aria-checked="false" data-sort="price-asc">Price (Low to High)</button>
+                        <button class="sort-option" type="button" role="menuitemradio" aria-checked="false" data-sort="price-desc">Price (High to Low)</button>
+                        <div class="sort-divider" role="separator"></div>
+                        <button class="sort-option" type="button" role="menuitemradio" aria-checked="false" data-sort="stock-asc">Stock Quantity (Low to High)</button>
+                        <button class="sort-option" type="button" role="menuitemradio" aria-checked="false" data-sort="stock-desc">Stock Quantity (High to Low)</button>
+                    </div>
+                </div>
             </div>
 
             <div class="categories" id="categories"></div>
@@ -84,27 +97,6 @@
                         </div>
                     </div>
 
-                    <div class="customer-fields">
-
-                        <div class="field-group">
-                            <label for="orderDate">Order Date</label>
-                            <input type="date" id="orderDate" disabled>
-                        </div>
-
-                        <div class="customer-row">
-                            <div class="field-group">
-                                <label for="customerSelect">Customer</label>
-                                <select id="customerSelect">
-                                    <option value="Walk In Customer">Walk In Customer</option>
-                                </select>
-                            </div>
-
-                            <button class="add-customer-button" id="addCustomerButton" type="button" title="Add customer">
-                                +
-                            </button>
-                        </div>
-
-                    </div>
                 </section>
 
                 <section class="order-details-section">
@@ -152,24 +144,6 @@
                             <strong id="subtotalAmount"></strong>
                         </div>
 
-                        <div class="amount-row discount-row">
-                            <span>
-                                Discount
-                                <button class="discount-edit-button" id="editDiscountButton" type="button" aria-label="Edit discount">
-                                    ✎
-                                </button>
-                            </span>
-                            <input
-                                type="number"
-                                id="discountInput"
-                                aria-label="Discount amount"
-                                min="0"
-                                step="0.01"
-                                hidden
-                            >
-                            <strong id="discountAmount"></strong>
-                        </div>
-
                         <div class="amount-row total-row">
                             <span>Grand Total</span>
                             <strong id="totalAmount"></strong>
@@ -177,12 +151,6 @@
                     </div>
 
                     <div class="order-action-grid">
-                        <button class="order-utility-button hold-button" id="holdOrderButton" type="button">
-                            Hold
-                        </button>
-                        <button class="order-utility-button payment-action-button" id="paymentActionButton" type="button">
-                            Payment
-                        </button>
                         <button class="order-utility-button reset-button" id="resetOrderButton" type="button">
                             Reset
                         </button>
@@ -223,44 +191,6 @@
         </aside>
 
     </main>
-
-    <!-- ADD CUSTOMER MODAL -->
-    <div class="modal-overlay" id="customerModal">
-        <div class="modal">
-            <div class="modal-header">
-                <div>
-                    <h2>Add Customer</h2>
-                    <p>Enter the customer's name.</p>
-                </div>
-
-                <button class="close-modal" id="closeCustomerModal" type="button">
-                    &times;
-                </button>
-            </div>
-
-            <form id="customerForm">
-                <div class="field-group">
-                    <label for="newCustomerName">Customer Name</label>
-                    <input
-                        type="text"
-                        id="newCustomerName"
-                        placeholder="Enter customer name"
-                        required
-                    >
-                </div>
-
-                <div class="modal-actions">
-                    <button class="modal-cancel-button" id="cancelCustomerModal" type="button">
-                        Cancel
-                    </button>
-
-                    <button class="modal-save-button" type="submit">
-                        Add Customer
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
 
     <div class="toast" id="toast"></div>
 

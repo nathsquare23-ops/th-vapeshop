@@ -39,12 +39,12 @@
 
           <label class="field">
             <span>Email</span>
-            <input type="email" name="email" placeholder="Email address" required>
+            <input type="email" name="email" placeholder="name@gmail.com" required>
           </label>
 
           <label class="field">
             <span>Phone Number</span>
-            <input type="tel" name="phone" placeholder="Phone number">
+            <input type="tel" name="phone" placeholder="Phone number" inputmode="numeric" maxlength="11">
           </label>
 
           <label class="field">
@@ -56,17 +56,17 @@
         <div class="form-column">
           <label class="field">
             <span>Current Password</span>
-            <input type="password" name="currentPassword" placeholder="Required to change password" autocomplete="current-password">
+            <input type="password" name="currentPassword" placeholder="Required to change password" autocomplete="new-password" readonly>
           </label>
 
           <label class="field">
             <span>New Password</span>
-            <input type="password" name="newPassword" placeholder="Leave blank to keep current password" autocomplete="new-password">
+            <input type="password" name="newPassword" placeholder="Leave blank to keep current password" autocomplete="new-password" readonly>
           </label>
 
           <label class="field">
             <span>Confirm New Password</span>
-            <input type="password" name="confirmPassword" placeholder="Confirm new password" autocomplete="new-password">
+            <input type="password" name="confirmPassword" placeholder="Confirm new password" autocomplete="new-password" readonly>
           </label>
         </div>
 

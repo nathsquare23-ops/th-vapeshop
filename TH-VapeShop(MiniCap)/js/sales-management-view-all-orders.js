@@ -86,15 +86,25 @@
     if (action === "view") {
       window.location.href = "sales-management-order-details.html?id=" + encodeURIComponent(id);
     } else if (action === "complete") {
-      if (!window.confirm("Mark this order as Completed?")) return;
-      const result = Store.updateOrderStatus(id, "Completed");
-      if (!result.ok) window.alert(result.error);
-      else renderOrders();
+      window.THUI.confirm({
+        message: "Mark this order as completed?",
+        tone: "green",
+        onConfirm: function () {
+          const result = Store.updateOrderStatus(id, "Completed");
+          if (!result.ok) window.alert(result.error);
+          else renderOrders();
+        }
+      });
     } else if (action === "delete") {
-      if (!window.confirm("Delete this order and restore its stock?")) return;
-      const result = Store.deleteOrder(id);
-      if (!result.ok) window.alert(result.error);
-      else renderOrders();
+      window.THUI.confirm({
+        message: "Are you sure you want to delete this order?",
+        tone: "red",
+        onConfirm: function () {
+          const result = Store.deleteOrder(id);
+          if (!result.ok) window.alert(result.error);
+          else renderOrders();
+        }
+      });
     }
   });
 
